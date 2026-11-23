@@ -9,4 +9,5 @@ export { UserIcon } from "./UserIcon.tsx";
 export { ChevronDownIcon } from "./ChevronDownIcon.tsx";
 export { ChevronRightIcon } from "./ChevronRightIcon.tsx";
 export { ExclamationIcon } from "./ExclamationIcon.tsx";
+export { DownloadIcon } from "./DownloadIcon.tsx";
 export type { IconProps } from "./types.ts";

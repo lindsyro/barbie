@@ -1,14 +1,21 @@
-import React, { useState } from "react";
-import { Breadcrumbs } from "../../components/Breadcrumbs/Breadcrumbs.tsx";
-import { PageHeader } from "../../components/PageHeader/PageHeader.tsx";
-import { PagePlaceholder } from "../../components/PagePlaceholder/PagePlaceholder.tsx";
-import { PatternModal } from "@/components/index.ts";
+import React, { useState, useMemo, useCallback } from "react";
+import {
+  Breadcrumbs,
+  PageHeader,
+  PagePlaceholder,
+  SearchInput,
+  PatternModal,
+  UserIcon,
+  CheckIcon,
+  DownloadIcon,
+  ExclamationIcon,
+} from "@/components/index.ts";
 import type { CatalogPatternItem } from "@/api/patterns.ts";
 import { useAsyncData } from "@/hooks/index.ts";
 import {
   fetchPurchasedPatterns,
   type PurchasedPattern,
-} from "../../api/orders.ts";
+} from "@/api/orders.ts";
 import "./account.css";
 import "../pages.css";
 
@@ -20,13 +27,26 @@ export interface AccountProps {
   onNavigateToCatalog?: () => void;
 }
 
-export const Account: React.FC<AccountProps> = ({
+function formatDate(dateString?: string): string {
+  if (!dateString) return "Недавно";
+  try {
+    return new Date(dateString).toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  } catch {
+    return dateString;
+  }
+}
+
+export const Account: React.FC<AccountProps> = React.memo(({
   onBackToMain,
   user,
-  onLogout,
   onOpenLogin,
   onNavigateToCatalog,
 }) => {
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedPattern, setSelectedPattern] =
     useState<CatalogPatternItem | null>(null);
 
@@ -35,12 +55,14 @@ export const Account: React.FC<AccountProps> = ({
     {
       deps: [user],
       enabled: Boolean(user),
-    }
+    },
   );
-  const purchased = purchasedData?.items || [];
+  const purchased = useMemo(
+    () => purchasedData?.items || [],
+    [purchasedData?.items],
+  );
 
-  const handleDownload = (item: PurchasedPattern) => {
-    // Скачивание файла выкройки
+  const handleDownload = useCallback((item: PurchasedPattern) => {
     const link = document.createElement("a");
     link.href = item.downloadUrl || item.pattern.image;
     link.download = `${item.pattern.title}.pdf`;
@@ -48,25 +70,46 @@ export const Account: React.FC<AccountProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
+  }, []);
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "Недавно";
-    try {
-      return new Date(dateString).toLocaleDateString("ru-RU", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    } catch {
-      return dateString;
-    }
-  };
+  const handleResetSearch = useCallback((e?: React.MouseEvent) => {
+    e?.preventDefault();
+    setSearchQuery("");
+  }, []);
+
+  const handleNavigateToCatalog = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.preventDefault();
+      if (onNavigateToCatalog) onNavigateToCatalog();
+      else if (onBackToMain) onBackToMain();
+    },
+    [onNavigateToCatalog, onBackToMain],
+  );
+
+  const filteredPurchased = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return purchased;
+    return purchased.filter((item) => {
+      const titleMatch = item.pattern.title.toLowerCase().includes(q);
+      const dollMatch = item.pattern.doll.toLowerCase().includes(q);
+      const orderMatch = item.orderId.toLowerCase().includes(q);
+      return titleMatch || dollMatch || orderMatch;
+    });
+  }, [purchased, searchQuery]);
 
   return (
-    <div className="page-container">
-      {/* Хлебные крошки */}
-      <Breadcrumbs current="Личный кабинет" onBackToMain={onBackToMain} />
+    <div className="page-container account-page">
+      {/* Верхняя строка: хлебные крошки слева, компактный поиск справа */}
+      <div className="page-top-bar">
+        <Breadcrumbs current="Личный кабинет" onBackToMain={onBackToMain} />
+        {user && purchased.length > 0 && (
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Поиск по выкройкам..."
+          />
+        )}
+      </div>
 
       {/* Заголовок страницы */}
       <PageHeader title="Личный кабинет" />
@@ -74,29 +117,7 @@ export const Account: React.FC<AccountProps> = ({
       {/* Если пользователь не авторизован */}
       {!user ? (
         <PagePlaceholder
-          icon={
-            <svg
-              width="36"
-              height="36"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path
-                d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle
-                cx="12"
-                cy="7"
-                r="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          }
+          icon={<UserIcon size={36} strokeWidth={1.8} />}
           title="Вход не выполнен"
           description="Войдите или зарегистрируйтесь, чтобы получить доступ к купленным выкройкам и персональной коллекции лекал."
           buttonText="Войти в аккаунт"
@@ -104,50 +125,45 @@ export const Account: React.FC<AccountProps> = ({
         />
       ) : (
         <div className="account-layout">
-
-          {/* 2. Раздел: Купленные выкройки */}
+          {/* Раздел: Купленные выкройки */}
           <section className="account-section" aria-label="Купленные выкройки">
-            <div className="account-section__header">
-              <div className="account-section__title-group">
-                <h3 className="account-section__title">Купленные выкройки</h3>
-                <span className="account-section__badge">
-                  {purchased.length}
-                </span>
-              </div>
-            </div>
-
             {isLoading ? (
-              <div className="purchased-empty">
-                <p className="purchased-empty__desc">
-                  Загрузка ваших выкроек из базы данных...
-                </p>
-              </div>
+              <PagePlaceholder
+                title="Загрузка выкроек..."
+                description="Загружаем ваши приобретённые лекала из базы данных"
+                buttonText=""
+              />
             ) : purchased.length === 0 ? (
-              /* Пустой раздел */
-              <div className="purchased-empty">
-                <h4 className="purchased-empty__title">
-                  У вас пока нет купленных выкроек
-                </h4>
-                <p className="purchased-empty__desc">
-                  Все приобретённые лекала сохраняются здесь бессрочно и
-                  доступны для скачивания в любое время.
-                </p>
-                <a
-                  href="#catalog"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToCatalog) onNavigateToCatalog();
-                    else if (onBackToMain) onBackToMain();
-                  }}
-                  className="purchased-empty__btn"
+              /* Мягкий баннер отсутствия купленных выкроек (как в вишлисте) */
+              <div className="account-empty-banner">
+                <div className="account-empty-banner__content">
+                  <ExclamationIcon size={18} aria-hidden="true" />
+                  <div className="account-empty-banner__text">
+                    <strong>У вас пока нет купленных выкроек.</strong>
+                    <span> Все приобретённые лекала сохраняются здесь бессрочно и доступны для скачивания в любое время.</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleNavigateToCatalog}
+                  className="account-empty-banner__btn"
                 >
-                  Перейти в каталог выкроек
-                </a>
+                  Перейти в каталог
+                </button>
               </div>
+            ) : filteredPurchased.length === 0 ? (
+              /* Ничего не найдено по поисковому запросу */
+              <PagePlaceholder
+                title="Ничего не найдено"
+                description={`По запросу «${searchQuery}» ничего не найдено.`}
+                buttonText="Сбросить поиск"
+                buttonHref="#"
+                onButtonClick={handleResetSearch}
+              />
             ) : (
               /* Сетка купленных выкроек */
               <div className="purchased-grid">
-                {purchased.map((item) => (
+                {filteredPurchased.map((item) => (
                   <article
                     key={item.id}
                     className="purchased-card"
@@ -160,24 +176,18 @@ export const Account: React.FC<AccountProps> = ({
                           src={item.pattern.image}
                           alt={item.pattern.title}
                           className="purchased-card__img"
+                          loading="lazy"
                         />
                       </div>
                       <div className="purchased-card__meta">
                         <span className="purchased-card__doll">
                           {item.pattern.doll}
                         </span>
-                        <h4 className="purchased-card__title">{item.pattern.title}</h4>
+                        <h4 className="purchased-card__title">
+                          {item.pattern.title}
+                        </h4>
                         <span className="purchased-card__format-tag">
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
+                          <CheckIcon size={14} strokeWidth={2} />
                           {item.format || "PDF на А4 • Проверено"}
                         </span>
                       </div>
@@ -203,18 +213,7 @@ export const Account: React.FC<AccountProps> = ({
                         className="purchased-card__download-btn"
                         aria-label={`Скачать выкройку «${item.pattern.title}»`}
                       >
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="7 10 12 15 17 10" />
-                          <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
+                        <DownloadIcon size={16} strokeWidth={2} />
                         <span>Скачать PDF (выкройка)</span>
                       </button>
                     </div>
@@ -234,6 +233,8 @@ export const Account: React.FC<AccountProps> = ({
       )}
     </div>
   );
-};
+});
+
+Account.displayName = "Account";
 
 export default Account;

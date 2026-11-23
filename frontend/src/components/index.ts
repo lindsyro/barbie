@@ -59,5 +59,6 @@ export {
   ChevronDownIcon,
   ChevronRightIcon,
   ExclamationIcon,
+  DownloadIcon,
 } from "./icons/index.ts";
 export type { IconProps, HeartIconProps } from "./icons/index.ts";
