@@ -21,7 +21,7 @@ export const Wishlist: React.FC = React.memo(() => {
     isWishlistLoading: isLoading,
     removeFromWishlist,
   } = useWishlist();
-  const { addToCart, isInCart } = useCart();
+  const { addToCart, isInCart, isPurchased } = useCart();
   const { isLoggedIn, openLogin } = useAuth();
   const { navigateTo } = useRouter();
 
@@ -117,6 +117,7 @@ export const Wishlist: React.FC = React.memo(() => {
                 pattern={item}
                 isLiked={true}
                 isInCart={isInCart(item.title)}
+                isPurchased={isPurchased(item.id)}
                 onToggleWishlist={removeFromWishlist}
                 onAddToCart={addToCart}
                 onOpenPattern={setSelectedPattern}

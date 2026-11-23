@@ -39,6 +39,28 @@ router.post("/", requireAuth, async (req, res, next) => {
       });
     }
 
+    // Проверяем, не была ли какая-то из выкроек уже куплена этим пользователем
+    const alreadyPurchased = await prisma.orderItem.findFirst({
+      where: {
+        patternId: { in: uniquePatternIds },
+        order: {
+          userId,
+          status: "paid",
+        },
+      },
+      select: {
+        patternId: true,
+        title: true,
+      },
+    });
+
+    if (alreadyPurchased) {
+      return res.status(409).json({
+        error: "AlreadyPurchased",
+        message: `Выкройка «${alreadyPurchased.title}» уже была куплена ранее и доступна в личном кабинете.`,
+      });
+    }
+
     // Загружаем актуальные данные о выкройках из базы данных (источник правды по ценам и куклам)
     const patterns = await prisma.pattern.findMany({
       where: { id: { in: uniquePatternIds } },

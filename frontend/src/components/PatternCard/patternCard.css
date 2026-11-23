@@ -179,3 +179,15 @@
 .catalog-card__btn-cart--added:hover {
   background: #236527 !important;
 }
+
+.catalog-card__btn-cart--purchased {
+  background: #e8dfd1 !important;
+  color: var(--color-chocolate) !important;
+  cursor: default !important;
+  opacity: 0.9;
+}
+
+.catalog-card__btn-cart--purchased:hover {
+  background: #e8dfd1 !important;
+  transform: none !important;
+}

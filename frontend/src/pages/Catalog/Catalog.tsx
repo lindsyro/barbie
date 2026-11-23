@@ -8,6 +8,7 @@ import {
 } from "@/components/index.ts";
 import type { CatalogPatternItem } from "@/api/patterns.ts";
 import { useCatalog } from "./useCatalog.ts";
+import { useCart } from "@/context/index.ts";
 import "./catalog.css";
 
 export interface CatalogProps {
@@ -23,6 +24,7 @@ export interface CatalogProps {
 }
 
 export const Catalog: React.FC<CatalogProps> = (props) => {
+  const { isPurchased } = useCart();
   const {
     patterns,
     isLoading,
@@ -103,6 +105,7 @@ export const Catalog: React.FC<CatalogProps> = (props) => {
               pattern={item}
               isLiked={wishlistSet.has(item.id)}
               isInCart={cartTitlesSet.has(item.title)}
+              isPurchased={isPurchased(item.id)}
               onToggleWishlist={props.onToggleWishlist}
               onAddToCart={props.onAddToCart}
               onOpenPattern={handleOpenPattern}

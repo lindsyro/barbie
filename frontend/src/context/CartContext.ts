@@ -15,11 +15,14 @@ export interface CartContextType {
   cart: CartItemType[];
   cartCount: number;
   cartTitlesSet: Set<string>;
+  purchasedIdsSet: Set<number>;
   isInCart: (title: string) => boolean;
+  isPurchased: (idOrTitle: number | string) => boolean;
   addToCart: (itemOrTitle: string | AddToCartPayload) => void;
   removeFromCart: (id: number) => void;
   clearCart: () => void;
   addAllToCart: (items: AddToCartPayload[]) => number;
+  refreshPurchased: () => Promise<void>;
 }
 
 export const CartContext = createContext<CartContextType | null>(null);

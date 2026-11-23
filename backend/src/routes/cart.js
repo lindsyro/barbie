@@ -63,6 +63,27 @@ router.post("/", async (req, res, next) => {
       });
     }
 
+    // Проверяем, не была ли эта выкройка уже куплена пользователем
+    if (req.user?.id) {
+      const alreadyPurchased = await prisma.orderItem.findFirst({
+        where: {
+          patternId: numId,
+          order: {
+            userId: req.user.id,
+            status: "paid",
+          },
+        },
+      });
+
+      if (alreadyPurchased) {
+        return res.status(409).json({
+          alreadyPurchased: true,
+          error: "AlreadyPurchased",
+          message: "Вы уже приобрели эту выкройку. Она доступна в личном кабинете.",
+        });
+      }
+    }
+
     const existing = await prisma.cartItem.findUnique({
       where: {
         contextId_patternId: {

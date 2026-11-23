@@ -13,6 +13,7 @@ export interface PatternCardProps {
   pattern: CatalogPatternItem;
   isLiked?: boolean;
   isInCart?: boolean;
+  isPurchased?: boolean;
   onToggleWishlist?: (patternId: number) => void;
   onAddToCart?: (title: string) => void;
   onOpenPattern?: (pattern: CatalogPatternItem) => void;
@@ -23,6 +24,7 @@ export const PatternCard: React.FC<PatternCardProps> = React.memo(
     pattern,
     isLiked = false,
     isInCart = false,
+    isPurchased = false,
     onToggleWishlist,
     onAddToCart,
     onOpenPattern,
@@ -100,28 +102,40 @@ export const PatternCard: React.FC<PatternCardProps> = React.memo(
           <div className="catalog-card__footer">
             <span className="catalog-card__price">{pattern.price} ₽</span>
 
-            <button
-              type="button"
-              className={`catalog-card__btn-cart ${isInCart ? "catalog-card__btn-cart--added" : ""}`}
-              onClick={() => onAddToCart?.(pattern.title)}
-              aria-label={
-                isInCart
-                  ? `Убрать из корзины: ${pattern.title}`
-                  : `Добавить в корзину: ${pattern.title}`
-              }
-            >
-              {isInCart ? (
-                <>
-                  <CheckIcon size={14} strokeWidth={2.5} />
-                  <span>В корзине</span>
-                </>
-              ) : (
-                <>
-                  <CartIcon size={14} />
-                  <span>В корзину</span>
-                </>
-              )}
-            </button>
+            {isPurchased ? (
+              <button
+                type="button"
+                className="catalog-card__btn-cart catalog-card__btn-cart--purchased"
+                disabled
+                aria-label={`Выкройка «${pattern.title}» уже куплена`}
+              >
+                <CheckIcon size={14} strokeWidth={2.5} />
+                <span>Куплено</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`catalog-card__btn-cart ${isInCart ? "catalog-card__btn-cart--added" : ""}`}
+                onClick={() => onAddToCart?.(pattern.title)}
+                aria-label={
+                  isInCart
+                    ? `Убрать из корзины: ${pattern.title}`
+                    : `Добавить в корзину: ${pattern.title}`
+                }
+              >
+                {isInCart ? (
+                  <>
+                    <CheckIcon size={14} strokeWidth={2.5} />
+                    <span>В корзине</span>
+                  </>
+                ) : (
+                  <>
+                    <CartIcon size={14} />
+                    <span>В корзину</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </article>
