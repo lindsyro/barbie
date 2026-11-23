@@ -5,16 +5,29 @@ import { getContextId } from "../middleware/auth.js";
 const router = Router();
 
 function formatWishlist(items) {
-  const patternsList = items.map((it) => ({ id: it.patternId, patternId: it.patternId }));
+  const patternsList = items.map((it) => ({
+    id: it.patternId,
+    patternId: it.patternId,
+  }));
   return {
     total: patternsList.length,
     items: patternsList,
   };
 }
 
+async function getUserWishlist(contextId, userId) {
+  const items = await prisma.wishlistItem.findMany({
+    where: userId
+      ? { OR: [{ userId }, { contextId: userId }] }
+      : { contextId },
+    orderBy: { addedAt: "desc" },
+  });
+  return formatWishlist(items);
+}
+
 /**
  * GET /api/wishlist
- * Список избранного пользователя из PostgreSQL (ID выкроек)
+ * Список избранного пользователя из базы данных SQLite (ID выкроек)
  */
 router.get("/", async (req, res, next) => {
   try {
@@ -23,14 +36,8 @@ router.get("/", async (req, res, next) => {
       return res.json({ total: 0, items: [] });
     }
 
-    const items = await prisma.wishlistItem.findMany({
-      where: req.user?.id
-        ? { OR: [{ userId: req.user.id }, { contextId: req.user.id }] }
-        : { contextId },
-      orderBy: { addedAt: "desc" },
-    });
-
-    return res.json(formatWishlist(items));
+    const wishlist = await getUserWishlist(contextId, req.user?.id);
+    return res.json(wishlist);
   } catch (err) {
     next(err);
   }
@@ -54,7 +61,23 @@ router.post("/toggle", async (req, res, next) => {
     const numId = Number(patternId);
 
     if (!numId || isNaN(numId)) {
-      return res.status(400).json({ error: "BadRequest", message: "Некорректный ID выкройки" });
+      return res.status(400).json({
+        error: "BadRequest",
+        message: "Некорректный ID выкройки",
+      });
+    }
+
+    // Проверяем, существует ли выкройка в базе данных
+    const pattern = await prisma.pattern.findUnique({
+      where: { id: numId },
+      select: { id: true, title: true },
+    });
+
+    if (!pattern) {
+      return res.status(404).json({
+        error: "NotFound",
+        message: "Выкройка не найдена",
+      });
     }
 
     const existing = await prisma.wishlistItem.findUnique({
@@ -84,19 +107,14 @@ router.post("/toggle", async (req, res, next) => {
       inWishlist = true;
     }
 
-    const updated = await prisma.wishlistItem.findMany({
-      where: req.user?.id
-        ? { OR: [{ userId: req.user.id }, { contextId: req.user.id }] }
-        : { contextId },
-      orderBy: { addedAt: "desc" },
-    });
+    const wishlist = await getUserWishlist(contextId, req.user?.id);
 
     return res.json({
       inWishlist,
       message: inWishlist
-        ? `Выкройка #${numId} добавлена в избранное`
-        : `Выкройка #${numId} удалена из избранного`,
-      wishlist: formatWishlist(updated),
+        ? `Выкройка «${pattern.title}» добавлена в избранное`
+        : `Выкройка «${pattern.title}» удалена из избранного`,
+      wishlist,
     });
   } catch (err) {
     next(err);
@@ -106,7 +124,6 @@ router.post("/toggle", async (req, res, next) => {
 /**
  * POST /api/wishlist/sync
  * Объединение гостевого списка избранного из localStorage с базой данных пользователя
- * с поддержкой удаления выкроек, убранных из избранного в гостевой сессии
  */
 router.post("/sync", async (req, res, next) => {
   try {
@@ -126,43 +143,55 @@ router.post("/sync", async (req, res, next) => {
       ? removedPatternIds.map(Number).filter((id) => !isNaN(id) && id > 0)
       : [];
 
-    // 1. Удаляем выкройки, которые пользователь убрал из избранного (в том числе будучи гостем)
-    if (validRemovedIds.length > 0) {
-      await prisma.wishlistItem.deleteMany({
-        where: {
-          patternId: { in: validRemovedIds },
-          OR: [{ userId: req.user.id }, { contextId: req.user.id }],
-        },
+    const idsToUpsert = validIds.filter((id) => !validRemovedIds.includes(id));
+
+    // Проверяем существование выкроек в БД перед upsert, чтобы исключить падение по внешнему ключу
+    let safeIdsToUpsert = idsToUpsert;
+    if (idsToUpsert.length > 0) {
+      const existingPatterns = await prisma.pattern.findMany({
+        where: { id: { in: idsToUpsert } },
+        select: { id: true },
       });
+      const existingSet = new Set(existingPatterns.map((p) => p.id));
+      safeIdsToUpsert = idsToUpsert.filter((id) => existingSet.has(id));
     }
 
-    // 2. Добавляем / обновляем оставшиеся выкройки
-    const idsToUpsert = validIds.filter((id) => !validRemovedIds.includes(id));
-    for (const patternId of idsToUpsert) {
-      await prisma.wishlistItem.upsert({
-        where: {
-          contextId_patternId: {
+    // Выполняем удаление и добавление в единой транзакции
+    await prisma.$transaction(async (tx) => {
+      // 1. Удаляем выкройки, исключённые пользователем
+      if (validRemovedIds.length > 0) {
+        await tx.wishlistItem.deleteMany({
+          where: {
+            patternId: { in: validRemovedIds },
+            OR: [{ userId: req.user.id }, { contextId: req.user.id }],
+          },
+        });
+      }
+
+      // 2. Добавляем / обновляем оставшиеся проверенные выкройки
+      for (const patternId of safeIdsToUpsert) {
+        await tx.wishlistItem.upsert({
+          where: {
+            contextId_patternId: {
+              contextId: req.user.id,
+              patternId,
+            },
+          },
+          update: { userId: req.user.id },
+          create: {
             contextId: req.user.id,
+            userId: req.user.id,
             patternId,
           },
-        },
-        update: { userId: req.user.id },
-        create: {
-          contextId: req.user.id,
-          userId: req.user.id,
-          patternId,
-        },
-      });
-    }
-
-    const updated = await prisma.wishlistItem.findMany({
-      where: { OR: [{ userId: req.user.id }, { contextId: req.user.id }] },
-      orderBy: { addedAt: "desc" },
+        });
+      }
     });
+
+    const wishlist = await getUserWishlist(contextId, req.user.id);
 
     return res.json({
       message: "Избранное синхронизировано",
-      wishlist: formatWishlist(updated),
+      wishlist,
     });
   } catch (err) {
     next(err);
@@ -185,7 +214,10 @@ router.delete("/:patternId", async (req, res, next) => {
 
     const numId = Number(req.params.patternId);
     if (!numId || isNaN(numId)) {
-      return res.status(400).json({ error: "BadRequest", message: "Некорректный ID выкройки" });
+      return res.status(400).json({
+        error: "BadRequest",
+        message: "Некорректный ID выкройки",
+      });
     }
 
     await prisma.wishlistItem.deleteMany({
@@ -198,16 +230,11 @@ router.delete("/:patternId", async (req, res, next) => {
       },
     });
 
-    const updated = await prisma.wishlistItem.findMany({
-      where: req.user?.id
-        ? { OR: [{ userId: req.user.id }, { contextId: req.user.id }] }
-        : { contextId },
-      orderBy: { addedAt: "desc" },
-    });
+    const wishlist = await getUserWishlist(contextId, req.user?.id);
 
     return res.json({
       message: "Выкройка удалена из избранного",
-      wishlist: formatWishlist(updated),
+      wishlist,
     });
   } catch (err) {
     next(err);
