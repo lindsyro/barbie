@@ -116,7 +116,7 @@ export const Wishlist: React.FC = React.memo(() => {
                 key={item.id}
                 pattern={item}
                 isLiked={true}
-                isInCart={isInCart(item.title)}
+                isInCart={isInCart(item.id)}
                 isPurchased={isPurchased(item.id)}
                 onToggleWishlist={removeFromWishlist}
                 onAddToCart={addToCart}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { CartItemType } from "@/pages/Cart/types.ts";
-import { findCachedPatternByTitle } from "@/api/patterns.ts";
+import type { CatalogPatternItem } from "@/api/patterns.ts";
 import { fetchPurchasedPatterns, type PurchasedPattern } from "@/api/orders.ts";
 import { getPatternImages } from "@/utils/patternImages.ts";
 import {
@@ -42,12 +42,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       const items = data.items || [];
       setPurchasedItems(items);
       const pIds = new Set(items.map((it) => it.pattern.id));
-      const pTitles = new Set(items.map((it) => it.pattern.title.trim().toLowerCase()));
-      setCart((prev) =>
-        prev.filter(
-          (it) => !pIds.has(it.id) && !pTitles.has(it.title.trim().toLowerCase()),
-        ),
-      );
+      setCart((prev) => prev.filter((it) => !pIds.has(it.id)));
     } catch {
       // ignore
     }
@@ -63,12 +58,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
         const items = data.items || [];
         setPurchasedItems(items);
         const pIds = new Set(items.map((it) => it.pattern.id));
-        const pTitles = new Set(items.map((it) => it.pattern.title.trim().toLowerCase()));
-        setCart((prev) =>
-          prev.filter(
-            (it) => !pIds.has(it.id) && !pTitles.has(it.title.trim().toLowerCase()),
-          ),
-        );
+        setCart((prev) => prev.filter((it) => !pIds.has(it.id)));
       }
     });
     return () => {
@@ -81,19 +71,9 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
     [purchasedItems],
   );
 
-  const purchasedTitlesSet = useMemo(
-    () => new Set(purchasedItems.map((it) => it.pattern.title.trim().toLowerCase())),
-    [purchasedItems],
-  );
-
   const isPurchased = useCallback(
-    (idOrTitle: number | string) => {
-      if (typeof idOrTitle === "number") {
-        return purchasedIdsSet.has(idOrTitle);
-      }
-      return purchasedTitlesSet.has(idOrTitle.trim().toLowerCase());
-    },
-    [purchasedIdsSet, purchasedTitlesSet],
+    (id: number) => purchasedIdsSet.has(id),
+    [purchasedIdsSet],
   );
 
   useEffect(() => {
@@ -104,55 +84,40 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
     }
   }, [cart]);
 
-  const cartTitlesSet = useMemo(
-    () => new Set(cart.map((it) => it.title)),
+  const cartIdsSet = useMemo(
+    () => new Set(cart.map((it) => it.id)),
     [cart],
   );
 
   const isInCart = useCallback(
-    (title: string) => cartTitlesSet.has(title),
-    [cartTitlesSet],
+    (id: number) => cartIdsSet.has(id),
+    [cartIdsSet],
   );
 
   const addToCart = useCallback(
-    (itemOrTitle: string | AddToCartPayload) => {
-      const title =
-        typeof itemOrTitle === "string" ? itemOrTitle : itemOrTitle.title;
+    (item: CatalogPatternItem | AddToCartPayload) => {
+      const id = item.id;
+      const title = item.title;
 
-      const alreadyInCart = cart.some((it) => it.title === title);
+      const alreadyInCart = cart.some((it) => it.id === id);
       if (alreadyInCart) {
-        setCart((prev) => prev.filter((it) => it.title !== title));
+        setCart((prev) => prev.filter((it) => it.id !== id));
         showNotification(`Выкройка «${title}» удалена из корзины`);
         return;
       }
 
-      if (typeof itemOrTitle === "object" && itemOrTitle.id && isPurchased(itemOrTitle.id)) {
+      if (isPurchased(id)) {
         showNotification(`Выкройка «${title}» уже куплена и доступна в личном кабинете`);
         return;
       }
 
-      if (isPurchased(title)) {
-        showNotification(`Выкройка «${title}» уже куплена и доступна в личном кабинете`);
-        return;
-      }
-
-      const explicitItem =
-        typeof itemOrTitle === "object" ? itemOrTitle : undefined;
-      const cached = findCachedPatternByTitle(title);
-
-      const price = explicitItem?.price ?? cached?.price ?? 490;
       const numPrice =
-        typeof price === "number"
-          ? price
-          : parseInt(String(price), 10) || 490;
+        typeof item.price === "number"
+          ? item.price
+          : parseInt(String(item.price || 450), 10) || 450;
 
-      const id = explicitItem?.id ?? cached?.id ?? Date.now();
-      const doll = explicitItem?.doll ?? cached?.doll ?? "Барби";
-      const image =
-        explicitItem?.image ||
-        cached?.image ||
-        (id ? getPatternImages(id)[0] : "") ||
-        "";
+      const doll = item.doll || "Барби";
+      const image = item.image || getPatternImages(id)[0] || "";
 
       const newItem: CartItemType = {
         id,
@@ -161,8 +126,8 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
         price: numPrice,
         priceFormatted: `${numPrice} ₽`,
         image,
-        tag: explicitItem?.tag || "Выкройка",
-        format: explicitItem?.format || "PDF (А4 + инструкции)",
+        tag: ("tag" in item && item.tag) ? item.tag : "Выкройка",
+        format: ("format" in item && item.format) ? item.format : "PDF (А4 + инструкции)",
       };
 
       setCart((prev) => [...prev, newItem]);
@@ -189,32 +154,30 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       if (items.length === 0) return 0;
       let added = 0;
       setCart((prev) => {
-        const existingTitles = new Set(prev.map((it) => it.title));
+        const existingIds = new Set(prev.map((it) => it.id));
         const newItems: CartItemType[] = [];
 
         for (const item of items) {
-          const isItemPurchased =
-            (item.id && isPurchased(item.id)) || isPurchased(item.title);
-
-          if (!existingTitles.has(item.title) && !isItemPurchased) {
+          if (!existingIds.has(item.id) && !isPurchased(item.id)) {
             const numPrice =
               typeof item.price === "number"
                 ? item.price
                 : parseInt(String(item.price || 490), 10) || 490;
 
             newItems.push({
-              id: item.id || Date.now() + Math.random(),
+              id: item.id,
               title: item.title,
               doll: item.doll || "Барби",
               price: numPrice,
               priceFormatted: `${numPrice} ₽`,
               image:
                 item.image ||
-                (item.id ? getPatternImages(item.id)[0] : "") ||
+                getPatternImages(item.id)[0] ||
                 "",
               tag: item.tag || "Выкройка",
               format: item.format || "PDF (А4 + инструкции)",
             });
+            existingIds.add(item.id);
             added++;
           }
         }
@@ -236,7 +199,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       value={{
         cart,
         cartCount: cart.length,
-        cartTitlesSet,
+        cartIdsSet,
         purchasedIdsSet,
         isInCart,
         isPurchased,

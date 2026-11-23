@@ -1,8 +1,9 @@
 import { createContext, useContext } from "react";
 import type { CartItemType } from "@/pages/Cart/types.ts";
+import type { CatalogPatternItem } from "@/api/patterns.ts";
 
 export interface AddToCartPayload {
-  id?: number;
+  id: number;
   title: string;
   doll?: string;
   price?: number;
@@ -14,11 +15,11 @@ export interface AddToCartPayload {
 export interface CartContextType {
   cart: CartItemType[];
   cartCount: number;
-  cartTitlesSet: Set<string>;
+  cartIdsSet: Set<number>;
   purchasedIdsSet: Set<number>;
-  isInCart: (title: string) => boolean;
-  isPurchased: (idOrTitle: number | string) => boolean;
-  addToCart: (itemOrTitle: string | AddToCartPayload) => void;
+  isInCart: (id: number) => boolean;
+  isPurchased: (id: number) => boolean;
+  addToCart: (item: CatalogPatternItem | AddToCartPayload) => void;
   removeFromCart: (id: number) => void;
   clearCart: () => void;
   addAllToCart: (items: AddToCartPayload[]) => number;

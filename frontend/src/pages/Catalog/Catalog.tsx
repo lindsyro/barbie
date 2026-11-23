@@ -17,10 +17,10 @@ export interface CatalogProps {
   initialCategory?: string;
   initialDollId?: number | null;
   onBackToMain?: () => void;
-  onAddToCart?: (title: string) => void;
+  onAddToCart?: (pattern: CatalogPatternItem) => void;
   onToggleWishlist?: (patternId: number) => void;
   wishlistIds?: number[];
-  cartItems?: { id?: number; title: string }[];
+  cartItems?: { id: number; title?: string }[];
 }
 
 export const Catalog: React.FC<CatalogProps> = (props) => {
@@ -32,7 +32,7 @@ export const Catalog: React.FC<CatalogProps> = (props) => {
     setSearchQuery,
     filteredPatterns,
     wishlistSet,
-    cartTitlesSet,
+    cartIdsSet,
     selectedPattern,
     handleOpenPattern,
     handleClosePattern,
@@ -104,7 +104,7 @@ export const Catalog: React.FC<CatalogProps> = (props) => {
               key={item.id}
               pattern={item}
               isLiked={wishlistSet.has(item.id)}
-              isInCart={cartTitlesSet.has(item.title)}
+              isInCart={cartIdsSet.has(item.id)}
               isPurchased={isPurchased(item.id)}
               onToggleWishlist={props.onToggleWishlist}
               onAddToCart={props.onAddToCart}

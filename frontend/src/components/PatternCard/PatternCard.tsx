@@ -15,7 +15,7 @@ export interface PatternCardProps {
   isInCart?: boolean;
   isPurchased?: boolean;
   onToggleWishlist?: (patternId: number) => void;
-  onAddToCart?: (title: string) => void;
+  onAddToCart?: (pattern: CatalogPatternItem) => void;
   onOpenPattern?: (pattern: CatalogPatternItem) => void;
 }
 
@@ -116,7 +116,10 @@ export const PatternCard: React.FC<PatternCardProps> = React.memo(
               <button
                 type="button"
                 className={`catalog-card__btn-cart ${isInCart ? "catalog-card__btn-cart--added" : ""}`}
-                onClick={() => onAddToCart?.(pattern.title)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddToCart?.(pattern);
+                }}
                 aria-label={
                   isInCart
                     ? `Убрать из корзины: ${pattern.title}`

@@ -148,7 +148,7 @@ export const AppRouter: React.FC = () => {
       return (
         <Main
           patterns={patterns}
-          onAddToCart={(title: string) => addToCart(title)}
+          onAddToCart={addToCart}
           onSelectCategory={handleSelectCategory}
           onToggleWishlist={toggleWishlist}
           wishlistIds={wishlistIds}

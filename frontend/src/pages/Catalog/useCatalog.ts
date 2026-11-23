@@ -51,8 +51,13 @@ export function useCatalog(props: CatalogProps) {
   }, []);
 
   const wishlistSet = useMemo(() => new Set(wishlistIds), [wishlistIds]);
-  const cartTitlesSet = useMemo(
-    () => new Set(cartItems.map((c) => c.title)),
+  const cartIdsSet = useMemo(
+    () =>
+      new Set(
+        cartItems
+          .map((c) => c.id)
+          .filter((id): id is number => typeof id === "number"),
+      ),
     [cartItems],
   );
 
@@ -150,7 +155,7 @@ export function useCatalog(props: CatalogProps) {
     selectedDoll,
     filteredPatterns,
     wishlistSet,
-    cartTitlesSet,
+    cartIdsSet,
     selectedPattern,
     handleOpenPattern,
     handleClosePattern,
