@@ -41,8 +41,8 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       const data = await fetchPurchasedPatterns();
       const items = data.items || [];
       setPurchasedItems(items);
-      const pIds = new Set(items.map((it) => it.patternId));
-      const pTitles = new Set(items.map((it) => it.title.trim().toLowerCase()));
+      const pIds = new Set(items.map((it) => it.pattern.id));
+      const pTitles = new Set(items.map((it) => it.pattern.title.trim().toLowerCase()));
       setCart((prev) =>
         prev.filter(
           (it) => !pIds.has(it.id) && !pTitles.has(it.title.trim().toLowerCase()),
@@ -62,8 +62,8 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       if (!ignore) {
         const items = data.items || [];
         setPurchasedItems(items);
-        const pIds = new Set(items.map((it) => it.patternId));
-        const pTitles = new Set(items.map((it) => it.title.trim().toLowerCase()));
+        const pIds = new Set(items.map((it) => it.pattern.id));
+        const pTitles = new Set(items.map((it) => it.pattern.title.trim().toLowerCase()));
         setCart((prev) =>
           prev.filter(
             (it) => !pIds.has(it.id) && !pTitles.has(it.title.trim().toLowerCase()),
@@ -77,12 +77,12 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
   }, [currentUser]);
 
   const purchasedIdsSet = useMemo(
-    () => new Set(purchasedItems.map((it) => it.patternId)),
+    () => new Set(purchasedItems.map((it) => it.pattern.id)),
     [purchasedItems],
   );
 
   const purchasedTitlesSet = useMemo(
-    () => new Set(purchasedItems.map((it) => it.title.trim().toLowerCase())),
+    () => new Set(purchasedItems.map((it) => it.pattern.title.trim().toLowerCase())),
     [purchasedItems],
   );
 

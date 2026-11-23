@@ -144,7 +144,20 @@ router.get("/purchased", requireAuth, async (req, res, next) => {
     const orders = await prisma.order.findMany({
       where: { userId: req.user.id, status: "paid" },
       include: {
-        items: true,
+        items: {
+          include: {
+            pattern: {
+              include: {
+                dolls: {
+                  include: {
+                    category: true,
+                  },
+                  orderBy: { id: "asc" },
+                },
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -156,15 +169,17 @@ router.get("/purchased", requireAuth, async (req, res, next) => {
           purchasedMap.set(item.patternId, {
             id: item.id,
             patternId: item.patternId,
-            title: item.title,
-            doll: item.doll,
-            price: item.price,
-            format: item.format,
-            downloadUrl: item.downloadUrl,
             orderId: order.id,
             purchasedAt: order.createdAt,
-            image: `/patterns/${item.patternId}/1.png`,
-            tag: "Куплено",
+            downloadUrl: item.downloadUrl,
+            format: item.format,
+            pricePaid: item.price,
+            pattern: item.pattern || {
+              id: item.patternId,
+              title: item.title,
+              price: item.price,
+              dolls: [],
+            },
           });
         }
       }

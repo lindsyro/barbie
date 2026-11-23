@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs/Breadcrumbs.tsx";
 import { PageHeader } from "../../components/PageHeader/PageHeader.tsx";
 import { PagePlaceholder } from "../../components/PagePlaceholder/PagePlaceholder.tsx";
+import { PatternModal } from "@/components/index.ts";
+import type { CatalogPatternItem } from "@/api/patterns.ts";
 import { useAsyncData } from "@/hooks/index.ts";
 import {
   fetchPurchasedPatterns,
@@ -25,6 +27,9 @@ export const Account: React.FC<AccountProps> = ({
   onOpenLogin,
   onNavigateToCatalog,
 }) => {
+  const [selectedPattern, setSelectedPattern] =
+    useState<CatalogPatternItem | null>(null);
+
   const { data: purchasedData, isLoading } = useAsyncData(
     fetchPurchasedPatterns,
     {
@@ -37,8 +42,8 @@ export const Account: React.FC<AccountProps> = ({
   const handleDownload = (item: PurchasedPattern) => {
     // Скачивание файла выкройки
     const link = document.createElement("a");
-    link.href = item.downloadUrl || item.image;
-    link.download = `${item.title}.pdf`;
+    link.href = item.downloadUrl || item.pattern.image;
+    link.download = `${item.pattern.title}.pdf`;
     link.target = "_blank";
     document.body.appendChild(link);
     link.click();
@@ -193,20 +198,25 @@ export const Account: React.FC<AccountProps> = ({
               /* Сетка купленных выкроек */
               <div className="purchased-grid">
                 {purchased.map((item) => (
-                  <article key={item.id} className="purchased-card">
+                  <article
+                    key={item.id}
+                    className="purchased-card"
+                    onClick={() => setSelectedPattern(item.pattern)}
+                    style={{ cursor: "pointer" }}
+                  >
                     <div className="purchased-card__top">
                       <div className="purchased-card__img-box">
                         <img
-                          src={item.image}
-                          alt={item.title}
+                          src={item.pattern.image}
+                          alt={item.pattern.title}
                           className="purchased-card__img"
                         />
                       </div>
                       <div className="purchased-card__meta">
                         <span className="purchased-card__doll">
-                          {item.doll}
+                          {item.pattern.doll}
                         </span>
-                        <h4 className="purchased-card__title">{item.title}</h4>
+                        <h4 className="purchased-card__title">{item.pattern.title}</h4>
                         <span className="purchased-card__format-tag">
                           <svg
                             width="14"
@@ -236,9 +246,12 @@ export const Account: React.FC<AccountProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => handleDownload(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDownload(item);
+                        }}
                         className="purchased-card__download-btn"
-                        aria-label={`Скачать выкройку «${item.title}»`}
+                        aria-label={`Скачать выкройку «${item.pattern.title}»`}
                       >
                         <svg
                           width="16"
@@ -285,6 +298,13 @@ export const Account: React.FC<AccountProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {selectedPattern && (
+        <PatternModal
+          pattern={selectedPattern}
+          onClose={() => setSelectedPattern(null)}
+        />
       )}
     </div>
   );

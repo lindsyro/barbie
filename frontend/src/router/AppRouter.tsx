@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { useAsyncData } from "@/hooks/index.ts";
 import { fetchPatterns } from "@/api/patterns.ts";
+import { createOrder } from "@/api/orders.ts";
 import {
   Main,
   Catalog,
@@ -22,7 +23,7 @@ import { useCart, useWishlist, useAuth, useNotification } from "@/context/index.
 
 export const AppRouter: React.FC = () => {
   const { currentPage, catalogCategory, catalogDollId, navigateTo } = useRouter();
-  const { cart, addToCart, removeFromCart, clearCart } = useCart();
+  const { cart, addToCart, removeFromCart, clearCart, refreshPurchased } = useCart();
   const { wishlistIds, toggleWishlist } = useWishlist();
   const { currentUser, openLogin, logout } = useAuth();
   const { showNotification } = useNotification();
@@ -37,19 +38,41 @@ export const AppRouter: React.FC = () => {
     navigateTo("main");
   }, [navigateTo]);
 
-  const handleCheckout = useCallback(() => {
+  const handleCheckout = useCallback(async () => {
     if (!currentUser) {
       openLogin("cart");
       showNotification("Для оформления заказа необходимо войти в аккаунт");
       return;
     }
-    const orderNum = `ORD-${Date.now().toString().slice(-6)}`;
-    clearCart();
-    showNotification(
-      `Заказ #${orderNum} успешно оформлен! Ссылки на PDF отправлены на email.`,
-    );
-    navigateTo("account");
-  }, [currentUser, openLogin, showNotification, clearCart, navigateTo]);
+    if (cart.length === 0) {
+      showNotification("Корзина пуста");
+      return;
+    }
+
+    try {
+      const orderPayload = {
+        items: cart.map((item) => ({
+          id: item.id,
+          patternId: item.id,
+          title: item.title,
+          doll: item.doll,
+          price: item.price,
+        })),
+        paymentMethod: "card",
+      };
+
+      const res = await createOrder(orderPayload);
+      clearCart();
+      await refreshPurchased();
+      showNotification(
+        res.message || `Заказ #${res.order.id} успешно оформлен! Ссылки на PDF отправлены на email.`,
+      );
+      navigateTo("account");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Не удалось оформить заказ";
+      showNotification(msg);
+    }
+  }, [currentUser, cart, openLogin, showNotification, clearCart, refreshPurchased, navigateTo]);
 
   const handleSelectCategory = useCallback(
     (categoryId: string) => {
