@@ -3,13 +3,22 @@ import prisma from "../db.js";
 
 const router = Router();
 
+const PATTERN_INCLUDE = {
+  dolls: {
+    include: {
+      category: true,
+    },
+    orderBy: { id: "asc" },
+  },
+};
+
 /**
  * GET /api/patterns
- * Возвращает список выкроек из базы данных PostgreSQL
+ * Возвращает список выкроек из базы данных SQLite
  * Поддерживает фильтрацию:
  *  - ?category=girls-1-6 (по slug категории)
  *  - ?dollId=2 (выкройки, которые подходят конкретной кукле)
- *  - ?search=боди (поиск по названию или описанию)
+ *  - ?search=боди (поиск по названию или кукле)
  */
 router.get("/", async (req, res, next) => {
   try {
@@ -28,7 +37,7 @@ router.get("/", async (req, res, next) => {
 
     if (dollId) {
       const parsedDollId = parseInt(String(dollId), 10);
-      if (!isNaN(parsedDollId)) {
+      if (!isNaN(parsedDollId) && parsedDollId > 0) {
         dollConditions.push({
           id: parsedDollId,
         });
@@ -62,14 +71,7 @@ router.get("/", async (req, res, next) => {
 
     const patterns = await prisma.pattern.findMany({
       where,
-      include: {
-        dolls: {
-          include: {
-            category: true,
-          },
-          orderBy: { id: "asc" },
-        },
-      },
+      include: PATTERN_INCLUDE,
       orderBy: { id: "asc" },
     });
 
@@ -83,48 +85,13 @@ router.get("/", async (req, res, next) => {
 });
 
 /**
- * GET /api/patterns/featured
- * Возвращает популярные / рекомендуемые выкройки
- */
-router.get("/featured", async (req, res, next) => {
-  try {
-    const POPULAR_IDS = [27, 19, 1, 22, 8, 21, 34, 25];
-    const patterns = await prisma.pattern.findMany({
-      where: {
-        id: { in: POPULAR_IDS },
-      },
-      include: {
-        dolls: {
-          include: {
-            category: true,
-          },
-          orderBy: { id: "asc" },
-        },
-      },
-    });
-
-    // Сохраняем исходный порядок популярных выкроек для главной страницы
-    const sorted = POPULAR_IDS
-      .map((id) => patterns.find((p) => p.id === id))
-      .filter(Boolean);
-
-    return res.json({
-      total: sorted.length,
-      items: sorted,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
  * GET /api/patterns/:id
  * Возвращает детальные данные выкройки со списком подходящих кукол
  */
 router.get("/:id", async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
-    if (isNaN(id)) {
+    if (isNaN(id) || id <= 0) {
       return res.status(400).json({
         error: "InvalidID",
         message: "Некорректный ID выкройки",
@@ -133,14 +100,7 @@ router.get("/:id", async (req, res, next) => {
 
     const pattern = await prisma.pattern.findUnique({
       where: { id },
-      include: {
-        dolls: {
-          include: {
-            category: true,
-          },
-          orderBy: { id: "asc" },
-        },
-      },
+      include: PATTERN_INCLUDE,
     });
 
     if (!pattern) {

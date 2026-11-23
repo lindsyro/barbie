@@ -136,24 +136,6 @@ export async function fetchPatterns(params?: {
 }
 
 /**
- * Загружает популярные/рекомендуемые выкройки
- */
-export async function fetchFeaturedPatterns(): Promise<CatalogPatternItem[]> {
-  try {
-    const res = await fetch(`${API_BASE}/api/patterns/featured`);
-    if (!res.ok) {
-      throw new Error(`Ошибка загрузки рекомендуемых выкроек: ${res.status}`);
-    }
-    const data: PatternsResponse = await res.json();
-    const rawItems = Array.isArray(data.items) ? data.items : [];
-    return rawItems.map(mapDbPatternToCatalogItem);
-  } catch (err) {
-    console.error("Не удалось получить рекомендуемые выкройки:", err);
-    return [];
-  }
-}
-
-/**
  * Загружает выкройку по её ID со списком подходящих кукол
  */
 export async function fetchPatternById(id: number): Promise<CatalogPatternItem | null> {
