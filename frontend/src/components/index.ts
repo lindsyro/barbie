@@ -32,6 +32,9 @@ export type { SearchInputProps } from "./SearchInput/SearchInput.tsx";
 export { PatternCard } from "./PatternCard/index.ts";
 export type { PatternCardProps } from "./PatternCard/index.ts";
 
+export { PurchasedCard } from "./PurchasedCard/index.ts";
+export type { PurchasedCardProps } from "./PurchasedCard/index.ts";
+
 export { PatternModal } from "./PatternModal/index.ts";
 export type { PatternModalProps } from "./PatternModal/index.ts";
 

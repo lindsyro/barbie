@@ -5,9 +5,8 @@ import {
   PagePlaceholder,
   SearchInput,
   PatternModal,
+  PurchasedCard,
   UserIcon,
-  CheckIcon,
-  DownloadIcon,
   ExclamationIcon,
 } from "@/components/index.ts";
 import type { CatalogPatternItem } from "@/api/patterns.ts";
@@ -25,19 +24,6 @@ export interface AccountProps {
   onLogout?: () => void;
   onOpenLogin?: () => void;
   onNavigateToCatalog?: () => void;
-}
-
-function formatDate(dateString?: string): string {
-  if (!dateString) return "Недавно";
-  try {
-    return new Date(dateString).toLocaleDateString("ru-RU", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  } catch {
-    return dateString;
-  }
 }
 
 export const Account: React.FC<AccountProps> = React.memo(({
@@ -164,60 +150,12 @@ export const Account: React.FC<AccountProps> = React.memo(({
               /* Сетка купленных выкроек */
               <div className="purchased-grid">
                 {filteredPurchased.map((item) => (
-                  <article
+                  <PurchasedCard
                     key={item.id}
-                    className="purchased-card"
-                    onClick={() => setSelectedPattern(item.pattern)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <div className="purchased-card__top">
-                      <div className="purchased-card__img-box">
-                        <img
-                          src={item.pattern.image}
-                          alt={item.pattern.title}
-                          className="purchased-card__img"
-                          loading="lazy"
-                        />
-                      </div>
-                      <div className="purchased-card__meta">
-                        <span className="purchased-card__doll">
-                          {item.pattern.doll}
-                        </span>
-                        <h4 className="purchased-card__title">
-                          {item.pattern.title}
-                        </h4>
-                        <span className="purchased-card__format-tag">
-                          <CheckIcon size={14} strokeWidth={2} />
-                          {item.format || "PDF на А4 • Проверено"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="purchased-card__footer">
-                      <div className="purchased-card__order-info">
-                        <span>
-                          Заказ:{" "}
-                          <strong className="purchased-card__order-id">
-                            #{item.orderId}
-                          </strong>
-                        </span>
-                        <span>{formatDate(item.purchasedAt)}</span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDownload(item);
-                        }}
-                        className="purchased-card__download-btn"
-                        aria-label={`Скачать выкройку «${item.pattern.title}»`}
-                      >
-                        <DownloadIcon size={16} strokeWidth={2} />
-                        <span>Скачать PDF (выкройка)</span>
-                      </button>
-                    </div>
-                  </article>
+                    item={item}
+                    onOpenPattern={setSelectedPattern}
+                    onDownload={handleDownload}
+                  />
                 ))}
               </div>
             )}
