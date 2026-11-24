@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import {
   Header,
   Footer,
@@ -67,6 +67,15 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     }
   };
 
+  const handleSubscribe = useCallback(
+    (email: string) => {
+      showNotification(
+        `Подписка оформлена для ${email}! Скидка активирована.`,
+      );
+    },
+    [showNotification],
+  );
+
   return (
     <div className="app-layout">
       {/* Шапка сайта */}
@@ -113,13 +122,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       />
 
       {/* Подвал сайта */}
-      <Footer
-        onSubscribe={(email) =>
-          showNotification(
-            `Подписка оформлена для ${email}! Скидка активирована.`,
-          )
-        }
-      />
+      <Footer onSubscribe={handleSubscribe} />
     </div>
   );
 };
