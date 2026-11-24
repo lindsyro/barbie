@@ -20,10 +20,10 @@ export interface CatalogProps {
   onAddToCart?: (pattern: CatalogPatternItem) => void;
   onToggleWishlist?: (patternId: number) => void;
   wishlistIds?: number[];
-  cartItems?: { id: number; title?: string }[];
+  cartItems?: { id: number }[];
 }
 
-export const Catalog: React.FC<CatalogProps> = (props) => {
+export const Catalog: React.FC<CatalogProps> = React.memo((props) => {
   const { isPurchased } = useCart();
   const {
     patterns,
@@ -118,6 +118,8 @@ export const Catalog: React.FC<CatalogProps> = (props) => {
       <PatternModal pattern={selectedPattern} onClose={handleClosePattern} />
     </div>
   );
-};
+});
+
+Catalog.displayName = "Catalog";
 
 export default Catalog;
