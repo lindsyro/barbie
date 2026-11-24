@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext } from "react";
+import { useNotificationStore } from "@/store/index.ts";
 
 export interface NotificationContextType {
   notification: string | null;
@@ -9,11 +10,7 @@ export const NotificationContext =
   createContext<NotificationContextType | null>(null);
 
 export function useNotification(): NotificationContextType {
-  const context = useContext(NotificationContext);
-  if (!context) {
-    throw new Error(
-      "useNotification must be used within a NotificationProvider",
-    );
-  }
-  return context;
+  const notification = useNotificationStore((s) => s.notification);
+  const showNotification = useNotificationStore((s) => s.showNotification);
+  return { notification, showNotification };
 }

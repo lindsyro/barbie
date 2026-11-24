@@ -8,7 +8,7 @@ import {
 } from "@/components/index.ts";
 import type { CatalogPatternItem } from "@/api/patterns.ts";
 import { useCatalog } from "./useCatalog.ts";
-import { useCart } from "@/context/index.ts";
+import { useCartStore } from "@/store/index.ts";
 import "./catalog.css";
 
 export interface CatalogProps {
@@ -24,7 +24,7 @@ export interface CatalogProps {
 }
 
 export const Catalog: React.FC<CatalogProps> = React.memo((props) => {
-  const { isPurchased } = useCart();
+  const isPurchased = useCartStore((s) => s.isPurchased);
   const {
     patterns,
     isLoading,

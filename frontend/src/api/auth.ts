@@ -214,7 +214,7 @@ export async function registerUser(userData: {
 /**
  * Проверка текущей сессии пользователя
  */
-export async function fetchCurrentUser(): Promise<User | null> {
+export async function fetchCurrentUser(options?: { signal?: AbortSignal }): Promise<User | null> {
   const token = getStoredToken();
   if (!token) {
     return null;
@@ -231,6 +231,7 @@ export async function fetchCurrentUser(): Promise<User | null> {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      signal: options?.signal,
     });
 
     if (response.status === 405) {
@@ -250,7 +251,11 @@ export async function fetchCurrentUser(): Promise<User | null> {
     }
 
     return null;
-  } catch {
+  } catch (err) {
+    // Если запрос был отменён, просто вернём сохранённого пользователя (или null)
+    if ((err as any).name === "AbortError") {
+      return getStoredUser();
+    }
     return getStoredUser();
   }
 }

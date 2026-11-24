@@ -7,10 +7,10 @@ import {
 } from "@/components/index.ts";
 import {
   useAuth,
-  useCart,
   useWishlist,
   useNotification,
 } from "@/context/index.ts";
+import { useCartStore } from "@/store/index.ts";
 import { useRouter } from "@/router/index.ts";
 import type { User } from "@/api/auth.ts";
 
@@ -32,7 +32,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     handleRegisterSuccess,
   } = useAuth();
 
-  const { cartCount } = useCart();
+  const cartCount = useCartStore((state) => state.cart.length);
   const { wishlistCount } = useWishlist();
   const { notification, showNotification } = useNotification();
   const { currentPage, navigateTo } = useRouter();

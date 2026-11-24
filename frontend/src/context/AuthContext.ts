@@ -1,15 +1,16 @@
 import { createContext, useContext } from "react";
 import type { User } from "@/api/auth.ts";
+import type { AuthModal, PendingAction } from "./constants.ts";
 
 export interface AuthContextType {
   currentUser: User | null;
   isLoggedIn: boolean;
-  authModal: "login" | "register" | null;
-  pendingAction: "cart" | "wishlist" | null;
-  openLogin: (action?: "cart" | "wishlist") => void;
-  openRegister: (action?: "cart" | "wishlist") => void;
+  authModal: AuthModal;
+  pendingAction: PendingAction;
+  openLogin: (action?: PendingAction) => void;
+  openRegister: (action?: PendingAction) => void;
   closeAuthModal: () => void;
-  setPendingAction: (action: "cart" | "wishlist" | null) => void;
+  setPendingAction: (action: PendingAction) => void;
   logout: () => Promise<void>;
   handleLoginSuccess: (user: User) => void;
   handleRegisterSuccess: (user: User) => void;
@@ -24,3 +25,4 @@ export function useAuth(): AuthContextType {
   }
   return context;
 }
+
