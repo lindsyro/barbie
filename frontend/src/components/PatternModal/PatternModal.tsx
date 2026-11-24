@@ -7,7 +7,6 @@ export interface PatternModalProps {
   pattern: CatalogPatternItem | null;
   isOpen?: boolean;
   onClose: () => void;
-  onAddToCart?: (pattern: CatalogPatternItem) => void;
 }
 
 interface PatternModalContentProps {
