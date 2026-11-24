@@ -33,6 +33,16 @@ export const PatternCard: React.FC<PatternCardProps> = React.memo(
       onOpenPattern?.(pattern);
     };
 
+    const handleToggleWishlist = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onToggleWishlist?.(pattern.id);
+    };
+
+    const handleAddToCart = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onAddToCart?.(pattern);
+    };
+
     const autoImages = getPatternImages(pattern.id);
     const photosCount =
       pattern.images?.length || (autoImages.length > 0 ? autoImages.length : 1);
@@ -74,10 +84,7 @@ export const PatternCard: React.FC<PatternCardProps> = React.memo(
           <button
             type="button"
             className={`catalog-card__wishlist-btn ${isLiked ? "catalog-card__wishlist-btn--active" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleWishlist?.(pattern.id);
-            }}
+            onClick={handleToggleWishlist}
             aria-label={
               isLiked
                 ? `Удалить ${pattern.title} из избранного`
@@ -116,10 +123,7 @@ export const PatternCard: React.FC<PatternCardProps> = React.memo(
               <button
                 type="button"
                 className={`catalog-card__btn-cart ${isInCart ? "catalog-card__btn-cart--added" : ""}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAddToCart?.(pattern);
-                }}
+                onClick={handleAddToCart}
                 aria-label={
                   isInCart
                     ? `Убрать из корзины: ${pattern.title}`
