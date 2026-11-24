@@ -1,25 +1,35 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useEffect, useCallback, useMemo, useRef, useReducer } from "react";
 import type { CartItemType } from "@/pages/Cart/types.ts";
 import type { CatalogPatternItem } from "@/api/patterns.ts";
 import { fetchPurchasedPatterns, type PurchasedPattern } from "@/api/orders.ts";
 import { getPatternImages } from "@/utils/patternImages.ts";
-import {
-  CartContext,
-  type AddToCartPayload,
-} from "./CartContext.ts";
+
+import { CartContext, type AddToCartPayload } from "./CartContext.ts";
 import { useAuth } from "./AuthContext.ts";
 import { useNotification } from "./NotificationContext.ts";
+import { cartReducer, loadStoredCart, persistCart } from "./cartReducer.ts";
 
-const CART_STORAGE_KEY = "goose_cart";
+// Helper: формирует объект CartItemType из паттерна или payload
+function buildCartItem(
+  item: CatalogPatternItem | AddToCartPayload,
+  fallbackPrice = 450,
+): CartItemType {
+  const numPrice =
+    typeof item.price === "number"
+      ? item.price
+      : parseInt(String(item.price || fallbackPrice), 10) || fallbackPrice;
 
-function getStoredCart(): CartItemType[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as CartItemType[]) : [];
-  } catch {
-    return [];
-  }
+  return {
+    id: item.id,
+    title: item.title,
+    doll: "doll" in item && (item as any).doll ? (item as any).doll : "Барби",
+    price: numPrice,
+    priceFormatted: `${numPrice} ₽`,
+    image: (item as any).image || getPatternImages(item.id)[0] || "",
+    tag: "tag" in item && (item as any).tag ? (item as any).tag : "Выкройка",
+    format:
+      "format" in item && (item as any).format ? (item as any).format : "PDF (А4 + инструкции)",
+  };
 }
 
 export interface CartProviderProps {
@@ -29,123 +39,99 @@ export interface CartProviderProps {
 export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
   const { currentUser } = useAuth();
   const { showNotification } = useNotification();
-  const [cart, setCart] = useState<CartItemType[]>(() => getStoredCart());
-  const [purchasedItems, setPurchasedItems] = useState<PurchasedPattern[]>([]);
+
+  // Инициализировать состояние редуктора из localStorage
+  const [state, dispatch] = useReducer(cartReducer, {
+    cart: loadStoredCart(),
+    purchased: [],
+  });
+
+  const { cart, purchased } = state;
+
+  /** Применить данные о купленных: сохранить паттерны; удаление из корзины выполнено в редукторе */
+  const applyPurchasedData = useCallback((items: PurchasedPattern[]) => {
+    dispatch({ type: "SET_PURCHASED", payload: items });
+  }, []);
 
   const refreshPurchased = useCallback(async () => {
     if (!currentUser) {
-      setPurchasedItems([]);
+      dispatch({ type: "SET_PURCHASED", payload: [] });
       return;
     }
     try {
       const data = await fetchPurchasedPatterns();
-      const items = data.items || [];
-      setPurchasedItems(items);
-      const pIds = new Set(items.map((it) => it.pattern.id));
-      setCart((prev) => prev.filter((it) => !pIds.has(it.id)));
+      applyPurchasedData(data.items || []);
     } catch {
       // ignore
     }
-  }, [currentUser]);
+  }, [currentUser, applyPurchasedData]);
 
+  // Загрузить данные о купленных при смене статуса входа/выхода
   useEffect(() => {
     if (!currentUser) {
+      dispatch({ type: "SET_PURCHASED", payload: [] });
       return;
     }
     let ignore = false;
-    fetchPurchasedPatterns().then((data) => {
-      if (!ignore) {
-        const items = data.items || [];
-        setPurchasedItems(items);
-        const pIds = new Set(items.map((it) => it.pattern.id));
-        setCart((prev) => prev.filter((it) => !pIds.has(it.id)));
-      }
-    });
+    fetchPurchasedPatterns()
+      .then((data) => {
+        if (!ignore) {
+          applyPurchasedData(data.items || []);
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
     return () => {
       ignore = true;
     };
-  }, [currentUser]);
+  }, [currentUser, applyPurchasedData]);
 
-  const purchasedIdsSet = useMemo(
-    () => new Set(purchasedItems.map((it) => it.pattern.id)),
-    [purchasedItems],
-  );
-
-  const isPurchased = useCallback(
-    (id: number) => purchasedIdsSet.has(id),
-    [purchasedIdsSet],
-  );
-
+  // Сохранять корзину в localStorage при изменении
   useEffect(() => {
-    try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-    } catch (err) {
-      console.error("Ошибка сохранения корзины в localStorage:", err);
-    }
+    persistCart(cart);
   }, [cart]);
 
-  const cartIdsSet = useMemo(
-    () => new Set(cart.map((it) => it.id)),
-    [cart],
-  );
+  const purchasedIdsSet = useMemo(() => new Set(purchased.map((it) => it.pattern.id)), [purchased]);
+  const isPurchased = useCallback((id: number) => purchasedIdsSet.has(id), [purchasedIdsSet]);
 
-  const isInCart = useCallback(
-    (id: number) => cartIdsSet.has(id),
-    [cartIdsSet],
-  );
+  const cartIdsSet = useMemo(() => new Set(cart.map((it) => it.id)), [cart]);
+  const cartIdsRef = useRef(cartIdsSet);
+  useEffect(() => {
+    cartIdsRef.current = cartIdsSet;
+  }, [cartIdsSet]);
+  const isInCart = useCallback((id: number) => cartIdsSet.has(id), [cartIdsSet]);
 
   const addToCart = useCallback(
     (item: CatalogPatternItem | AddToCartPayload) => {
       const id = item.id;
       const title = item.title;
-
-      const alreadyInCart = cart.some((it) => it.id === id);
-      if (alreadyInCart) {
-        setCart((prev) => prev.filter((it) => it.id !== id));
+      if (cartIdsRef.current.has(id)) {
+        dispatch({ type: "REMOVE_ITEM", payload: id });
         showNotification(`Выкройка «${title}» удалена из корзины`);
         return;
       }
-
       if (isPurchased(id)) {
         showNotification(`Выкройка «${title}» уже куплена и доступна в личном кабинете`);
         return;
       }
-
-      const numPrice =
-        typeof item.price === "number"
-          ? item.price
-          : parseInt(String(item.price || 450), 10) || 450;
-
-      const doll = item.doll || "Барби";
-      const image = item.image || getPatternImages(id)[0] || "";
-
-      const newItem: CartItemType = {
-        id,
-        title,
-        doll,
-        price: numPrice,
-        priceFormatted: `${numPrice} ₽`,
-        image,
-        tag: ("tag" in item && item.tag) ? item.tag : "Выкройка",
-        format: ("format" in item && item.format) ? item.format : "PDF (А4 + инструкции)",
-      };
-
-      setCart((prev) => [...prev, newItem]);
+      const newItem = buildCartItem(item, 450);
+      dispatch({ type: "ADD_ITEM", payload: newItem });
       showNotification(`Выкройка «${title}» добавлена в корзину`);
     },
-    [cart, isPurchased, showNotification],
+    [isPurchased, showNotification]
   );
 
   const removeFromCart = useCallback(
     (id: number) => {
-      setCart((prev) => prev.filter((it) => it.id !== id));
+      dispatch({ type: "REMOVE_ITEM", payload: id });
       showNotification("Выкройка удалена из корзины");
     },
-    [showNotification],
+    [showNotification]
   );
 
   const clearCart = useCallback(() => {
-    setCart([]);
+    dispatch({ type: "CLEAR_CART" });
     showNotification("Корзина очищена");
   }, [showNotification]);
 
@@ -153,37 +139,21 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
     (items: AddToCartPayload[]) => {
       if (items.length === 0) return 0;
       let added = 0;
-      setCart((prev) => {
-        const existingIds = new Set(prev.map((it) => it.id));
-        const newItems: CartItemType[] = [];
-
-        for (const item of items) {
-          if (!existingIds.has(item.id) && !isPurchased(item.id)) {
-            const numPrice =
-              typeof item.price === "number"
-                ? item.price
-                : parseInt(String(item.price || 490), 10) || 490;
-
-            newItems.push({
-              id: item.id,
-              title: item.title,
-              doll: item.doll || "Барби",
-              price: numPrice,
-              priceFormatted: `${numPrice} ₽`,
-              image:
-                item.image ||
-                getPatternImages(item.id)[0] ||
-                "",
-              tag: item.tag || "Выкройка",
-              format: item.format || "PDF (А4 + инструкции)",
-            });
-            existingIds.add(item.id);
-            added++;
+      dispatch({
+        type: "SET_CART",
+        payload: (() => {
+          const existingIds = new Set(cart.map((it) => it.id));
+          const newItems: CartItemType[] = [];
+          for (const item of items) {
+            if (!existingIds.has(item.id) && !isPurchased(item.id)) {
+              newItems.push(buildCartItem(item, 490));
+              existingIds.add(item.id);
+              added++;
+            }
           }
-        }
-        return [...prev, ...newItems];
+          return [...cart, ...newItems];
+        })(),
       });
-
       if (added > 0) {
         showNotification(`Добавлено в корзину: ${added} выкройки(ек)`);
       } else {
@@ -191,25 +161,28 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       }
       return added;
     },
-    [isPurchased, showNotification],
+    [isPurchased, showNotification, cart]
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      cart,
+      cartCount: cart.length,
+      cartIdsSet,
+      purchasedIdsSet,
+      isInCart,
+      isPurchased,
+      addToCart,
+      removeFromCart,
+      clearCart,
+      addAllToCart,
+      refreshPurchased,
+    }),
+    [cart, cartIdsSet, purchasedIdsSet, isInCart, isPurchased, addToCart, removeFromCart, clearCart, addAllToCart, refreshPurchased]
   );
 
   return (
-    <CartContext.Provider
-      value={{
-        cart,
-        cartCount: cart.length,
-        cartIdsSet,
-        purchasedIdsSet,
-        isInCart,
-        isPurchased,
-        addToCart,
-        removeFromCart,
-        clearCart,
-        addAllToCart,
-        refreshPurchased,
-      }}
-    >
+    <CartContext.Provider value={contextValue}>
       {children}
     </CartContext.Provider>
   );
