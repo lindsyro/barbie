@@ -10,15 +10,20 @@ export const UserIcon: React.FC<IconProps> = ({
 }) => {
   return (
     <svg
-      className="header__auth-icon"
-      width="18"
-      height="18"
+      width={width ?? size}
+      height={height ?? size}
       viewBox="0 0 24 24"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       {...props}
     >
-      <circle cx="12" cy="7" r="4" />
-      <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z" />
+      <circle cx="12" cy="6" r="4" />
+      <path d="M3 21v-1.5C3 15.8 7 13.5 12 13.5s9 2.3 9 6V21Z" />
     </svg>
   );
 };
+
+export default UserIcon;
