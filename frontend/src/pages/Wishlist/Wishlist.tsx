@@ -88,8 +88,7 @@ export const Wishlist: React.FC = React.memo(() => {
             <button
               type="button"
               onClick={handleOpenLogin}
-              className="page-placeholder__btn"
-              style={{ backgroundColor: "var(--color-chocolate)" }}
+              className="page-placeholder__btn page-placeholder__btn--secondary"
             >
               Войти в аккаунт
             </button>
