@@ -21,7 +21,6 @@ import "../pages.css";
 export interface AccountProps {
   onBackToMain?: () => void;
   user?: { email: string; name?: string } | null;
-  onLogout?: () => void;
   onOpenLogin?: () => void;
   onNavigateToCatalog?: () => void;
 }

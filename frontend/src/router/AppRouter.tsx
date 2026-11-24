@@ -25,7 +25,7 @@ export const AppRouter: React.FC = () => {
   const { currentPage, catalogCategory, catalogDollId, navigateTo } = useRouter();
   const { cart, addToCart, removeFromCart, clearCart, refreshPurchased } = useCart();
   const { wishlistIds, toggleWishlist } = useWishlist();
-  const { currentUser, openLogin, logout } = useAuth();
+  const { currentUser, openLogin } = useAuth();
   const { showNotification } = useNotification();
 
   // Загрузка всех выкроек из базы данных
@@ -111,7 +111,6 @@ export const AppRouter: React.FC = () => {
         <Account
           user={currentUser}
           onBackToMain={handleBackToMain}
-          onLogout={logout}
           onOpenLogin={() => openLogin()}
           onNavigateToCatalog={() => navigateTo("catalog")}
         />
