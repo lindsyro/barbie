@@ -1,5 +1,4 @@
 export { Main, default } from "./Main/Main.tsx";
-export type { MainProps } from "./Main/Main.tsx";
 
 export { Catalog } from "./Catalog/Catalog.tsx";
 export type { CatalogProps } from "./Catalog/Catalog.tsx";

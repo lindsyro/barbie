@@ -3,11 +3,7 @@ import "./main.css";
 
 const BASE = import.meta.env.BASE_URL;
 
-export interface MainProps {
-  [key: string]: any;
-}
-
-export const Main: React.FC<MainProps> = () => {
+export const Main: React.FC = React.memo(() => {
   return (
     <div className="page-main">
       <section className="main-hero" aria-label="Главный баннер GOOSE Fashion House">
@@ -21,6 +17,8 @@ export const Main: React.FC<MainProps> = () => {
       </section>
     </div>
   );
-};
+});
+
+Main.displayName = "Main";
 
 export default Main;

@@ -74,13 +74,6 @@ export const AppRouter: React.FC = () => {
     }
   }, [currentUser, cart, openLogin, showNotification, clearCart, refreshPurchased, navigateTo]);
 
-  const handleSelectCategory = useCallback(
-    (categoryId: string) => {
-      navigateTo(categoryId === "all" ? "catalog" : categoryId);
-    },
-    [navigateTo],
-  );
-
   switch (currentPage) {
     case "catalog":
       return (
@@ -143,15 +136,6 @@ export const AppRouter: React.FC = () => {
       return <Wishlist />;
     case "main":
     default:
-      return (
-        <Main
-          patterns={patterns}
-          onAddToCart={addToCart}
-          onSelectCategory={handleSelectCategory}
-          onToggleWishlist={toggleWishlist}
-          wishlistIds={wishlistIds}
-          cartItems={cart}
-        />
-      );
+      return <Main />;
   }
 };
