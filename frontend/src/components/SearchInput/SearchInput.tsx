@@ -10,7 +10,7 @@ export interface SearchInputProps {
   autoFocus?: boolean;
 }
 
-export const SearchInput: React.FC<SearchInputProps> = ({
+export const SearchInput: React.FC<SearchInputProps> = React.memo(({
   value,
   onChange,
   placeholder = "Поиск...",
@@ -40,6 +40,8 @@ export const SearchInput: React.FC<SearchInputProps> = ({
       )}
     </div>
   );
-};
+});
+
+SearchInput.displayName = "SearchInput";
 
 export default SearchInput;
