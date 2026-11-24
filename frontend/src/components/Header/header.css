@@ -131,7 +131,6 @@
 }
 
 .header__auth-icon {
-  fill: #1a1a1a;
   color: #1a1a1a;
   flex-shrink: 0;
 }
@@ -235,40 +234,6 @@
   justify-content: center;
   padding: 0 4px;
   line-height: 1;
-}
-
-/* Поиск */
-.header__search-box {
-  display: flex;
-  align-items: center;
-  position: relative;
-}
-
-.header__search-form {
-  max-width: 0;
-  overflow: hidden;
-  transition: max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1), margin 0.3s ease;
-}
-
-.header__search-box--open .header__search-form {
-  max-width: 180px;
-  margin-right: 0.25rem;
-}
-
-.header__search-input {
-  width: 100%;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.875rem;
-  border: 1px solid var(--color-cappuccino);
-  border-radius: 20px;
-  background: #ffffff;
-  color: var(--text-primary);
-  outline: none;
-}
-
-.header__search-input:focus {
-  border-color: var(--color-gold-site);
-  box-shadow: 0 0 0 2px rgba(166, 129, 66, 0.2);
 }
 
 /* 3. Меню навигации под блоком логотипа */

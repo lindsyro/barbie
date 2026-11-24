@@ -78,7 +78,6 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         userName={currentUser?.name || currentUser?.email}
         onCartClick={() => navigateTo("cart")}
         onWishlistClick={() => navigateTo("wishlist")}
-        onSearchSubmit={(q) => showNotification(`Поиск выкройки: "${q}"`)}
         onAuthClick={() => {
           if (currentUser) {
             navigateTo("account");

@@ -63,5 +63,11 @@ export {
   ChevronRightIcon,
   ExclamationIcon,
   DownloadIcon,
+  MenuIcon,
+  LogoutIcon,
+  VkIcon,
+  CommunityIcon,
+  WhatsAppIcon,
+  YoutubeIcon,
 } from "./icons/index.ts";
 export type { IconProps, HeartIconProps } from "./icons/index.ts";

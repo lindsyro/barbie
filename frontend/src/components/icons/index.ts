@@ -10,4 +10,12 @@ export { ChevronDownIcon } from "./ChevronDownIcon.tsx";
 export { ChevronRightIcon } from "./ChevronRightIcon.tsx";
 export { ExclamationIcon } from "./ExclamationIcon.tsx";
 export { DownloadIcon } from "./DownloadIcon.tsx";
+export { MenuIcon } from "./MenuIcon.tsx";
+export { LogoutIcon } from "./LogoutIcon.tsx";
+export {
+  VkIcon,
+  CommunityIcon,
+  WhatsAppIcon,
+  YoutubeIcon,
+} from "./SocialIcons.tsx";
 export type { IconProps } from "./types.ts";
