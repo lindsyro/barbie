@@ -65,6 +65,8 @@ export {
   DownloadIcon,
   MenuIcon,
   LogoutIcon,
+  TrashIcon,
+  LockIcon,
   VkIcon,
   CommunityIcon,
   WhatsAppIcon,

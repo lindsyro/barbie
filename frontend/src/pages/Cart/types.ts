@@ -14,8 +14,7 @@ export interface CartProps {
   items: CartItemType[];
   onRemoveItem: (id: number) => void;
   onClearCart?: () => void;
-  onCheckout: () => void;
+  onCheckout: () => void | Promise<void>;
   onContinueShopping?: () => void;
   onBackToMain?: () => void;
-  isLoggedIn?: boolean;
 }

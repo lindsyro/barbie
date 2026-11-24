@@ -137,7 +137,6 @@ export const AppRouter: React.FC = () => {
           onCheckout={handleCheckout}
           onContinueShopping={() => navigateTo("catalog")}
           onBackToMain={handleBackToMain}
-          isLoggedIn={Boolean(currentUser)}
         />
       );
     case "wishlist":

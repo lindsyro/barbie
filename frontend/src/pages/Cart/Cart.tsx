@@ -1,6 +1,13 @@
 import React, { useState } from "react";
-import { Breadcrumbs } from "../../components/Breadcrumbs/Breadcrumbs.tsx";
-import { PageHeader } from "../../components/PageHeader/PageHeader.tsx";
+import {
+  Breadcrumbs,
+  PageHeader,
+  CartIcon,
+  CheckIcon,
+  CloseIcon,
+  TrashIcon,
+  LockIcon,
+} from "@/components/index.ts";
 import type { CartProps } from "./types.ts";
 import "./cart.css";
 import "../pages.css";
@@ -16,6 +23,7 @@ export const Cart: React.FC<CartProps> = ({
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Подсчет стоимости
   const subtotal = items.reduce((sum, item) => sum + item.price, 0);
@@ -46,6 +54,16 @@ export const Cart: React.FC<CartProps> = ({
     setPromoError(null);
   };
 
+  const handleCheckoutClick = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await onCheckout();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="page-container">
       {/* Хлебные крошки */}
@@ -58,11 +76,7 @@ export const Cart: React.FC<CartProps> = ({
       {items.length === 0 ? (
         <div className="cart-empty">
           <div className="cart-empty__icon">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="9" cy="21" r="1" fill="currentColor" />
-              <circle cx="20" cy="21" r="1" fill="currentColor" />
-              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <CartIcon size={36} strokeWidth={1.8} />
           </div>
           <h2 className="cart-empty__title">Ваша корзина пуста</h2>
           <p className="cart-empty__desc">
@@ -97,10 +111,7 @@ export const Cart: React.FC<CartProps> = ({
                     className="cart-card__clear-btn"
                     aria-label="Очистить всю корзину"
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    </svg>
+                    <TrashIcon size={15} strokeWidth={1.8} />
                     <span>Очистить корзину</span>
                   </button>
                 )}
@@ -121,9 +132,7 @@ export const Cart: React.FC<CartProps> = ({
                       <h3 className="cart-item__title">{item.title}</h3>
                       <p className="cart-item__doll">{item.doll}</p>
                       <span className="cart-item__digital-badge">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        <CheckIcon size={14} strokeWidth={2} />
                         PDF на А4 • Мгновенно на email
                       </span>
                     </div>
@@ -141,10 +150,7 @@ export const Cart: React.FC<CartProps> = ({
                       onClick={() => onRemoveItem(item.id)}
                       aria-label={`Удалить ${item.title}`}
                     >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
+                      <CloseIcon size={18} strokeWidth={1.8} />
                     </button>
                   </article>
                 ))}
@@ -202,9 +208,7 @@ export const Cart: React.FC<CartProps> = ({
                 </form>
               )}
               {promoError && (
-                <span style={{ fontSize: "0.75rem", color: "#c94a4a", marginTop: "0.2rem" }}>
-                  {promoError}
-                </span>
+                <span className="cart-promo__error">{promoError}</span>
               )}
             </div>
 
@@ -224,7 +228,7 @@ export const Cart: React.FC<CartProps> = ({
 
               <div className="cart-summary__row">
                 <span>Доставка:</span>
-                <span style={{ color: "#3b7c52" }}>Бесплатно (электронная)</span>
+                <span className="cart-summary__free">Бесплатно (электронная)</span>
               </div>
 
               <div className="cart-summary__divider" />
@@ -239,27 +243,21 @@ export const Cart: React.FC<CartProps> = ({
             <button
               type="button"
               className="cart-checkout-btn"
-              onClick={onCheckout}
+              onClick={handleCheckoutClick}
+              disabled={isSubmitting}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <span>Оформить заказ</span>
+              <LockIcon size={18} strokeWidth={2} />
+              <span>{isSubmitting ? "Оформляем заказ..." : "Оформить заказ"}</span>
             </button>
 
             {/* Блок преимуществ и безопасности */}
             <div className="cart-guarantees">
               <div className="cart-guarantee-item">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+                <CheckIcon size={16} strokeWidth={2} />
                 <span>Ссылки на PDF-файлы придут на email сразу после оплаты</span>
               </div>
               <div className="cart-guarantee-item">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+                <CheckIcon size={16} strokeWidth={2} />
                 <span>Бессрочный доступ к купленным выкройкам в личном кабинете</span>
               </div>
             </div>

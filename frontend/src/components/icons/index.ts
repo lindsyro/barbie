@@ -12,6 +12,8 @@ export { ExclamationIcon } from "./ExclamationIcon.tsx";
 export { DownloadIcon } from "./DownloadIcon.tsx";
 export { MenuIcon } from "./MenuIcon.tsx";
 export { LogoutIcon } from "./LogoutIcon.tsx";
+export { TrashIcon } from "./TrashIcon.tsx";
+export { LockIcon } from "./LockIcon.tsx";
 export {
   VkIcon,
   CommunityIcon,
