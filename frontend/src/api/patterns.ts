@@ -2,7 +2,7 @@
  * API-клиент для работы с выкройками из базы данных
  */
 
-import type { DollItem } from "../pages/ChooseDoll/types.ts";
+import type { DollItem } from "../pages/types.ts";
 import { getPatternImages } from "@/utils/patternImages.ts";
 
 export interface CatalogPatternItem {
@@ -48,7 +48,8 @@ export function mapDbPatternToCatalogItem(item: {
 }): CatalogPatternItem {
   const autoImages = getPatternImages(item.id);
   const mainImage = autoImages[0] || "";
-  const allImages = autoImages.length > 0 ? autoImages : (mainImage ? [mainImage] : []);
+  const allImages =
+    autoImages.length > 0 ? autoImages : mainImage ? [mainImage] : [];
   const dolls = item.dolls || [];
   const dollNames = formatPatternDolls(dolls);
 
@@ -81,14 +82,18 @@ export function getCachedPatterns(): CatalogPatternItem[] {
 /**
  * Найти выкройку в локальном кеше по ID
  */
-export function findCachedPatternById(id: number): CatalogPatternItem | undefined {
+export function findCachedPatternById(
+  id: number,
+): CatalogPatternItem | undefined {
   return cachedPatterns.find((p) => p.id === id);
 }
 
 /**
  * Найти выкройку в локальном кеше по точному названию
  */
-export function findCachedPatternByTitle(title: string): CatalogPatternItem | undefined {
+export function findCachedPatternByTitle(
+  title: string,
+): CatalogPatternItem | undefined {
   return cachedPatterns.find((p) => p.title === title);
 }
 
@@ -138,7 +143,9 @@ export async function fetchPatterns(params?: {
 /**
  * Загружает выкройку по её ID со списком подходящих кукол
  */
-export async function fetchPatternById(id: number): Promise<CatalogPatternItem | null> {
+export async function fetchPatternById(
+  id: number,
+): Promise<CatalogPatternItem | null> {
   try {
     const res = await fetch(`${API_BASE}/api/patterns/${id}`);
     if (!res.ok) {

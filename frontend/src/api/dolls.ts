@@ -1,18 +1,11 @@
 /**
- * API-клиент для получения списка кукол из базы данных PostgreSQL
+ * API-клиент и React Query хуки для получения кукол
  */
 
-import { type DollItem, type DollCategory } from "../pages/ChooseDoll/types.ts";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { DollItem, DollCategory, DollDetailItem } from "@shared/types/dolls.d.ts";
 
-export interface DollsResponse {
-  total: number;
-  items: DollItem[];
-}
-
-export interface DollCategoriesResponse {
-  total: number;
-  items: DollCategory[];
-}
+export type { DollItem, DollCategory, DollDetailItem };
 
 const API_BASE =
   import.meta.env.VITE_API_URL ||
@@ -20,53 +13,78 @@ const API_BASE =
     ? "http://localhost:3001"
     : "");
 
-/**
- * Загружает список кукол из PostgreSQL через Express API (/api/dolls)
- */
-export async function fetchDolls(): Promise<DollItem[]> {
-  try {
-    const res = await fetch(`${API_BASE}/api/dolls`);
-    if (!res.ok) {
-      throw new Error(`Ошибка загрузки кукол: ${res.status}`);
-    }
-    const data: DollsResponse = await res.json();
-    return Array.isArray(data.items) ? data.items : [];
-  } catch (err) {
-    console.error("Не удалось получить кукол из базы данных:", err);
-    return [];
+/* -------------------------------------------------------------------------- */
+/* Query keys                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export const dollKeys = {
+  all: ["dolls"] as const,
+  list: () => [...dollKeys.all, "list"] as const,
+  detail: (id: number) => [...dollKeys.all, "detail", id] as const,
+};
+
+/* -------------------------------------------------------------------------- */
+/* Fetchers (бросают ошибки — обработкой занимается React Query)              */
+/* -------------------------------------------------------------------------- */
+
+async function getJson<T>(url: string, errorMessage: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`${errorMessage}: ${res.status}`);
   }
+  return res.json() as Promise<T>;
 }
 
-/**
- * Загружает данные одной куклы по ID из базы данных
- */
-export async function fetchDollById(id: number): Promise<DollItem | null> {
-  try {
-    const res = await fetch(`${API_BASE}/api/dolls/${id}`);
-    if (!res.ok) {
-      return null;
-    }
-    const doll: DollItem = await res.json();
-    return doll;
-  } catch (err) {
-    console.error(`Не удалось загрузить куклу #${id} из базы данных:`, err);
+/** Загружает список кукол (/api/dolls) — возвращает чистый массив DollItem[] */
+export async function fetchDolls(): Promise<DollItem[]> {
+  const data = await getJson<DollItem[]>(
+    `${API_BASE}/api/dolls`,
+    "Ошибка загрузки кукол",
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+/** Загружает одну куклу по ID. Возвращает null, если кукла не найдена (404) */
+export async function fetchDollById(id: number): Promise<DollDetailItem | null> {
+  const res = await fetch(`${API_BASE}/api/dolls/${id}`);
+  if (res.status === 404) {
     return null;
   }
+  if (!res.ok) {
+    throw new Error(`Ошибка загрузки куклы #${id}: ${res.status}`);
+  }
+  return res.json() as Promise<DollDetailItem>;
 }
 
-/**
- * Загружает категории кукол со списком привязанных к ним кукол из базы данных (для меню)
- */
-export async function fetchDollCategories(): Promise<DollCategory[]> {
-  try {
-    const res = await fetch(`${API_BASE}/api/dolls/categories`);
-    if (!res.ok) {
-      throw new Error(`Ошибка загрузки категорий кукол: ${res.status}`);
-    }
-    const data: DollCategoriesResponse = await res.json();
-    return Array.isArray(data.items) ? data.items : [];
-  } catch (err) {
-    console.error("Не удалось получить категории кукол из базы данных:", err);
-    return [];
-  }
+/* -------------------------------------------------------------------------- */
+/* Query options (можно использовать в loader'ах, prefetch и т.д.)            */
+/* -------------------------------------------------------------------------- */
+
+export const dollsQueryOptions = () =>
+  queryOptions({
+    queryKey: dollKeys.list(),
+    queryFn: fetchDolls,
+    staleTime: 5 * 60 * 1000,
+  });
+
+export const dollQueryOptions = (id: number) =>
+  queryOptions({
+    queryKey: dollKeys.detail(id),
+    queryFn: () => fetchDollById(id),
+    staleTime: 5 * 60 * 1000,
+  });
+
+/* -------------------------------------------------------------------------- */
+/* Хуки                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export function useDolls() {
+  return useQuery(dollsQueryOptions());
+}
+
+export function useDoll(id: number | undefined) {
+  return useQuery({
+    ...dollQueryOptions(id as number),
+    enabled: id !== undefined && !Number.isNaN(id),
+  });
 }

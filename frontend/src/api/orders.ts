@@ -3,6 +3,7 @@
  */
 
 import { getStoredToken, getStoredUser } from "./auth.ts";
+import type { DollItem } from "../pages/types.ts";
 import {
   type CatalogPatternItem,
   findCachedPatternById,
@@ -81,14 +82,7 @@ interface RawPurchasedItem {
     id: number;
     title: string;
     price: number;
-    dolls?: Array<{
-      id: number;
-      fileName: string;
-      nameEn: string;
-      nameRu: string;
-      height: number;
-      categoryId: number;
-    }>;
+    dolls?: DollItem[];
   };
 }
 
@@ -100,7 +94,10 @@ const API_BASE =
 
 function isStaticHosting(): boolean {
   if (typeof window === "undefined") return false;
-  return window.location.hostname.endsWith("github.io") || window.location.protocol === "file:";
+  return (
+    window.location.hostname.endsWith("github.io") ||
+    window.location.protocol === "file:"
+  );
 }
 
 /* ==========================================================================
@@ -125,7 +122,8 @@ function writeStorage<T>(key: string, value: T): void {
 }
 
 const getUserOrdersKey = (userId: string) => `goose_orders_${userId}`;
-const getStoredOrders = (userId: string) => readStorage<OrderData[]>(getUserOrdersKey(userId), []);
+const getStoredOrders = (userId: string) =>
+  readStorage<OrderData[]>(getUserOrdersKey(userId), []);
 const saveStoredOrder = (userId: string, order: OrderData) =>
   writeStorage(getUserOrdersKey(userId), [order, ...getStoredOrders(userId)]);
 
@@ -141,19 +139,21 @@ function toPurchasedPattern(
   const pId = Number(raw.patternId || raw.pattern?.id || raw.id || 0);
   const catalogItem = raw.pattern
     ? mapDbPatternToCatalogItem(raw.pattern)
-    : (findCachedPatternById(pId) ||
-       mapDbPatternToCatalogItem({
-         id: pId,
-         title: raw.title || `Выкройка #${pId}`,
-         price: raw.pricePaid ?? raw.price ?? 450,
-       }));
+    : findCachedPatternById(pId) ||
+      mapDbPatternToCatalogItem({
+        id: pId,
+        title: raw.title || `Выкройка #${pId}`,
+        price: raw.pricePaid ?? raw.price ?? 450,
+      });
 
   return {
     id: String(raw.id || `item-${pId}`),
     patternId: pId,
     orderId: String(raw.orderId || orderId),
     purchasedAt: String(raw.purchasedAt || purchasedAt),
-    downloadUrl: String(raw.downloadUrl || `/downloads/patterns/${pId}-pattern.pdf`),
+    downloadUrl: String(
+      raw.downloadUrl || `/downloads/patterns/${pId}-pattern.pdf`,
+    ),
     format: String(raw.format || "PDF на А4 • Проверено"),
     pricePaid: Number(raw.pricePaid ?? raw.price ?? catalogItem.price),
     pattern: catalogItem,
@@ -246,7 +246,11 @@ async function executeFetchPurchasedPatterns(): Promise<PurchasedPatternsRespons
     }>("/api/orders/purchased", { method: "GET" }, token);
 
     const items = (data.items || []).map((it) =>
-      toPurchasedPattern(it, it.orderId || "", it.purchasedAt || new Date().toISOString()),
+      toPurchasedPattern(
+        it,
+        it.orderId || "",
+        it.purchasedAt || new Date().toISOString(),
+      ),
     );
 
     return {
@@ -262,7 +266,9 @@ async function executeFetchPurchasedPatterns(): Promise<PurchasedPatternsRespons
 /**
  * Оформить заказ выкроек
  */
-export async function createOrder(payload?: CreateOrderPayload): Promise<CreateOrderResponse> {
+export async function createOrder(
+  payload?: CreateOrderPayload,
+): Promise<CreateOrderResponse> {
   const token = getStoredToken();
   const user = getStoredUser();
 
@@ -299,7 +305,8 @@ export async function createOrder(payload?: CreateOrderPayload): Promise<CreateO
     saveStoredOrder(user.id, newOrder);
 
     return {
-      message: "Заказ успешно оформлен! Ссылки на скачивание PDF отправлены на email.",
+      message:
+        "Заказ успешно оформлен! Ссылки на скачивание PDF отправлены на email.",
       order: newOrder,
     };
   };

@@ -1,21 +1,12 @@
 /**
- * API-клиент для работы со структурой меню из базы данных
+ * API-клиент и React Query хуки для работы со структурой меню
  */
-import type { MenuItem } from "../components/Menu/types.ts";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { MenuItem, DbMenuItem } from "@shared/types/menu.d.ts";
 
-export interface DbMenuItem {
-  id: number;
-  title: string;
-  url: string;
-  order: number;
-  target: string;
-  isVisible: boolean;
-  isDynamic: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
+export type { MenuItem, DbMenuItem };
 
-export interface MenuResponse {
+export interface RawMenuResponse {
   total: number;
   items: DbMenuItem[];
 }
@@ -26,29 +17,27 @@ const API_BASE =
     ? "http://localhost:3001"
     : "");
 
+/* -------------------------------------------------------------------------- */
+/* Query keys                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export const menuKeys = {
+  all: ["menu"] as const,
+  tree: () => [...menuKeys.all, "tree"] as const,
+  raw: () => [...menuKeys.all, "raw"] as const,
+};
+
 /**
- * Загружает активные пункты меню из базы данных через Express API (/api/menu)
- * @param all Если true, возвращает все пункты, включая скрытые (для админ-панели)
+ * Загружает готовое дерево меню из базы данных (с подкатегориями кукол)
  */
-export async function fetchMenuItems(all: boolean = false): Promise<MenuItem[]> {
+export async function fetchMenuItems(): Promise<MenuItem[]> {
   try {
-    const url = all ? `${API_BASE}/api/menu?all=true` : `${API_BASE}/api/menu`;
-    const res = await fetch(url);
+    const res = await fetch(`${API_BASE}/api/menu`);
     if (!res.ok) {
       throw new Error(`Ошибка загрузки меню: ${res.status}`);
     }
-    const data: MenuResponse = await res.json();
-    if (!Array.isArray(data.items)) {
-      return [];
-    }
-
-    return data.items.map((item) => ({
-      id: String(item.id),
-      label: item.title,
-      href: item.url,
-      target: item.target,
-      isDynamic: item.isDynamic,
-    }));
+    const data = await res.json();
+    return Array.isArray(data) ? (data as MenuItem[]) : [];
   } catch (err) {
     console.error("Не удалось получить пункты меню из базы данных:", err);
     return [];
@@ -56,7 +45,7 @@ export async function fetchMenuItems(all: boolean = false): Promise<MenuItem[]> 
 }
 
 /**
- * Загружает исходные записи меню из базы данных (с полями order, isVisible, isDynamic) для админ-панели
+ * Загружает исходные плоские записи меню для админ-панели
  */
 export async function fetchRawMenuItems(all: boolean = true): Promise<DbMenuItem[]> {
   try {
@@ -65,12 +54,27 @@ export async function fetchRawMenuItems(all: boolean = true): Promise<DbMenuItem
     if (!res.ok) {
       throw new Error(`Ошибка загрузки меню: ${res.status}`);
     }
-    const data: MenuResponse = await res.json();
+    const data: RawMenuResponse = await res.json();
     return Array.isArray(data.items) ? data.items : [];
   } catch (err) {
     console.error("Не удалось получить пункты меню:", err);
     return [];
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* React Query options и хуки                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const menuQueryOptions = () =>
+  queryOptions({
+    queryKey: menuKeys.tree(),
+    queryFn: fetchMenuItems,
+    staleTime: 5 * 60 * 1000,
+  });
+
+export function useMenu() {
+  return useQuery(menuQueryOptions());
 }
 
 /**
@@ -119,7 +123,7 @@ export async function deleteMenuItem(id: number): Promise<{ success: boolean }> 
 /**
  * Сохраняет новый порядок пунктов меню (для админ-панели)
  */
-export async function reorderMenuItems(items: { id: number; order: number }[]): Promise<DbMenuItem[]> {
+export async function reorderMenuItems(items: { id: number; displayOrder: number }[]): Promise<DbMenuItem[]> {
   const res = await fetch(`${API_BASE}/api/menu/reorder`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -128,6 +132,6 @@ export async function reorderMenuItems(items: { id: number; order: number }[]): 
   if (!res.ok) {
     throw new Error(`Ошибка изменения порядка меню: ${res.status}`);
   }
-  const data: MenuResponse = await res.json();
+  const data: { success: boolean; items: DbMenuItem[] } = await res.json();
   return data.items;
 }
