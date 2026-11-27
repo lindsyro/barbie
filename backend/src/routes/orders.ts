@@ -7,19 +7,19 @@ const router = Router();
 
 /**
  * POST /api/orders
- * Оформление заказа цифровых выкроек в базе данных SQLite
+ * Оформление заказа цифровых выкроек в базе данных
  */
 router.post("/", requireAuth, async (req, res, next) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user!.id;
     const { items: customItems, paymentMethod = "card" } = req.body || {};
 
-    let patternIdsToOrder = [];
+    let patternIdsToOrder: number[] = [];
 
     if (Array.isArray(customItems) && customItems.length > 0) {
       patternIdsToOrder = customItems
-        .map((it) => Number(it.patternId || it.id))
-        .filter((id) => !isNaN(id) && id > 0);
+        .map((it: { patternId?: number; id?: number }) => Number(it.patternId || it.id))
+        .filter((id: number) => !isNaN(id) && id > 0);
     } else {
       const userCartItems = await prisma.cartItem.findMany({
         where: {
@@ -29,7 +29,6 @@ router.post("/", requireAuth, async (req, res, next) => {
       patternIdsToOrder = userCartItems.map((it) => it.patternId);
     }
 
-    // Дедупликация: каждая цифровая выкройка оформляется в 1 экземпляре
     const uniquePatternIds = Array.from(new Set(patternIdsToOrder));
 
     if (uniquePatternIds.length === 0) {
@@ -61,11 +60,14 @@ router.post("/", requireAuth, async (req, res, next) => {
       });
     }
 
-    // Загружаем актуальные данные о выкройках из базы данных (источник правды по ценам и куклам)
+    // Загружаем выкройки из БД
     const patterns = await prisma.pattern.findMany({
-      where: { id: { in: uniquePatternIds } },
+      where: {
+        id: { in: uniquePatternIds },
+      },
       include: {
         dolls: {
+          include: { category: true },
           orderBy: { id: "asc" },
         },
       },
@@ -73,37 +75,38 @@ router.post("/", requireAuth, async (req, res, next) => {
 
     if (patterns.length === 0) {
       return res.status(404).json({
-        error: "PatternsNotFound",
-        message: "Выбранные выкройки не найдены в каталоге",
+        error: "NotFound",
+        message: "Выбранные выкройки не найдены в базе данных",
       });
     }
 
     const orderItemsData = patterns.map((p) => {
-      const dollName = p.dolls?.length
-        ? p.dolls.map((d) => d.nameRu || d.nameEn).join(" / ")
-        : "Кукла";
+      const dollNames = p.dolls.map((d) => d.nameRu || d.nameEn).join(" / ") || "Барби";
+      const format = p.title.toLowerCase().includes("видео")
+        ? "PDF + Видео (A4 / Letter)"
+        : "PDF (A4 / Letter)";
+      const downloadUrl = `/downloads/pattern-${p.id}-instructions.pdf`;
 
       return {
         patternId: p.id,
         title: p.title,
-        doll: dollName,
+        doll: dollNames,
         price: p.price,
-        format: "PDF (А4 + инструкции)",
-        downloadUrl: `/downloads/patterns/${p.id}-pattern.pdf`,
+        format,
+        downloadUrl,
       };
     });
 
     const orderId = `ORD-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
     const totalAmount = orderItemsData.reduce((sum, p) => sum + p.price, 0);
 
-    // Создаем заказ и очищаем корзину в транзакции
     const order = await prisma.$transaction(async (tx) => {
       const createdOrder = await tx.order.create({
         data: {
           id: orderId,
           userId,
-          userEmail: req.user.email,
-          userName: req.user.name,
+          userEmail: req.user!.email,
+          userName: req.user!.name,
           status: "paid",
           paymentMethod,
           totalAmount,
@@ -117,9 +120,11 @@ router.post("/", requireAuth, async (req, res, next) => {
         },
       });
 
+      // Очищаем корзину после успешной оплаты
       await tx.cartItem.deleteMany({
         where: {
           OR: [{ contextId: userId }, { userId }],
+          patternId: { in: uniquePatternIds },
         },
       });
 
@@ -127,7 +132,7 @@ router.post("/", requireAuth, async (req, res, next) => {
     });
 
     return res.status(201).json({
-      message: "Заказ успешно оформлен! Ссылки на скачивание PDF отправлены на email.",
+      message: `Заказ #${order.id} успешно оформлен!`,
       order,
     });
   } catch (err) {
@@ -137,21 +142,24 @@ router.post("/", requireAuth, async (req, res, next) => {
 
 /**
  * GET /api/orders/purchased
- * Список всех купленных выкроек текущего пользователя со ссылками на скачивание
+ * Возвращает список всех когда-либо купленных выкроек текущего пользователя
  */
 router.get("/purchased", requireAuth, async (req, res, next) => {
   try {
+    const userId = req.user!.id;
+
     const orders = await prisma.order.findMany({
-      where: { userId: req.user.id, status: "paid" },
+      where: {
+        userId,
+        status: "paid",
+      },
       include: {
         items: {
           include: {
             pattern: {
               include: {
                 dolls: {
-                  include: {
-                    category: true,
-                  },
+                  include: { category: true },
                   orderBy: { id: "asc" },
                 },
               },
@@ -162,34 +170,32 @@ router.get("/purchased", requireAuth, async (req, res, next) => {
       orderBy: { createdAt: "desc" },
     });
 
-    const purchasedMap = new Map();
+    const purchasedMap = new Map<number, unknown>();
     for (const order of orders) {
       for (const item of order.items) {
         if (!purchasedMap.has(item.patternId)) {
           purchasedMap.set(item.patternId, {
-            id: item.id,
+            id: item.patternId,
             patternId: item.patternId,
+            title: item.title,
+            doll: item.doll,
+            price: item.price,
+            format: item.format,
+            downloadUrl: item.downloadUrl,
             orderId: order.id,
             purchasedAt: order.createdAt,
-            downloadUrl: item.downloadUrl,
-            format: item.format,
-            pricePaid: item.price,
-            pattern: item.pattern || {
-              id: item.patternId,
-              title: item.title,
-              price: item.price,
-              dolls: [],
-            },
+            dolls: item.pattern?.dolls || [],
           });
         }
       }
     }
 
-    const items = Array.from(purchasedMap.values());
+    const purchasedItems = Array.from(purchasedMap.values());
+
     return res.json({
-      total: items.length,
-      items,
+      total: purchasedItems.length,
       ordersCount: orders.length,
+      items: purchasedItems,
     });
   } catch (err) {
     next(err);
@@ -198,12 +204,14 @@ router.get("/purchased", requireAuth, async (req, res, next) => {
 
 /**
  * GET /api/orders
- * Список заказов текущего пользователя
+ * История всех заказов пользователя
  */
 router.get("/", requireAuth, async (req, res, next) => {
   try {
+    const userId = req.user!.id;
+
     const userOrders = await prisma.order.findMany({
-      where: { userId: req.user.id },
+      where: { userId },
       include: {
         items: true,
       },
@@ -221,14 +229,17 @@ router.get("/", requireAuth, async (req, res, next) => {
 
 /**
  * GET /api/orders/:id
- * Получение информации о конкретном заказе текущего пользователя
+ * Детали конкретного заказа
  */
 router.get("/:id", requireAuth, async (req, res, next) => {
   try {
+    const userId = req.user!.id;
+    const { id } = req.params;
+
     const order = await prisma.order.findFirst({
       where: {
-        id: req.params.id,
-        userId: req.user.id,
+        id: String(id),
+        userId,
       },
       include: {
         items: true,
@@ -238,7 +249,7 @@ router.get("/:id", requireAuth, async (req, res, next) => {
     if (!order) {
       return res.status(404).json({
         error: "NotFound",
-        message: "Заказ не найден",
+        message: `Заказ #${id} не найден`,
       });
     }
 

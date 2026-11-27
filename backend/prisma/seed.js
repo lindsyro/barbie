@@ -124,25 +124,25 @@ async function main() {
         "id": 1,
         "name": "Для девушек 1/6",
         "slug": "girls-1-6",
-        "order": 1
+        "displayOrder": 1
     },
     {
         "id": 2,
         "name": "Для девушек 1/4",
         "slug": "girls-1-4",
-        "order": 2
+        "displayOrder": 2
     },
     {
         "id": 3,
         "name": "Для парней",
         "slug": "guys",
-        "order": 3
+        "displayOrder": 3
     },
     {
         "id": 4,
         "name": "Для детей",
         "slug": "kids",
-        "order": 4
+        "displayOrder": 4
     }
 ];
 
@@ -153,13 +153,13 @@ async function main() {
       update: {
         slug: cat.slug,
         name: cat.name,
-        order: cat.order,
+        displayOrder: cat.displayOrder,
       },
       create: {
         id: cat.id,
         slug: cat.slug,
         name: cat.name,
-        order: cat.order,
+        displayOrder: cat.displayOrder,
       },
     });
   }
@@ -789,7 +789,14 @@ async function main() {
 
   // 7. Таблица menu_items
   console.log("Добавление пунктов меню в menu_items...");
-  const MENU_ITEMS_DATA = ${JSON.stringify(transformedMenuItems, null, 4)};
+  const MENU_ITEMS_DATA = [
+    { id: 1, title: "Каталог выкроек", url: "#catalog", displayOrder: 1, target: "_self", isVisible: true, isDynamic: true },
+    { id: 2, title: "Видеоуроки", url: "#tutorials", displayOrder: 2, target: "_self", isVisible: true, isDynamic: false },
+    { id: 3, title: "Курсы", url: "#courses", displayOrder: 3, target: "_self", isVisible: true, isDynamic: false },
+    { id: 4, title: "Бесплатно", url: "#free", displayOrder: 4, target: "_self", isVisible: true, isDynamic: false },
+    { id: 5, title: "Полезное", url: "#useful", displayOrder: 5, target: "_self", isVisible: true, isDynamic: false },
+    { id: 6, title: "О нас", url: "#about", displayOrder: 6, target: "_self", isVisible: true, isDynamic: false },
+  ];
 
   for (const item of MENU_ITEMS_DATA) {
     await prisma.menuItem.upsert({
@@ -797,7 +804,7 @@ async function main() {
       update: {
         title: item.title,
         url: item.url,
-        order: item.order,
+        displayOrder: item.displayOrder,
         target: item.target,
         isVisible: item.isVisible,
         isDynamic: item.isDynamic,
@@ -806,7 +813,7 @@ async function main() {
         id: item.id,
         title: item.title,
         url: item.url,
-        order: item.order,
+        displayOrder: item.displayOrder,
         target: item.target,
         isVisible: item.isVisible,
         isDynamic: item.isDynamic,

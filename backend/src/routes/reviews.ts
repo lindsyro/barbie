@@ -5,9 +5,9 @@ const router = Router();
 
 /**
  * GET /api/reviews
- * Список отзывов покупателей из PostgreSQL
+ * Список отзывов покупателей
  */
-router.get("/", async (req, res, next) => {
+router.get("/", async (_req, res, next) => {
   try {
     const reviews = await prisma.review.findMany({
       orderBy: { createdAt: "desc" },

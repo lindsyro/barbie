@@ -1,12 +1,13 @@
+import type { Request, Response, NextFunction } from "express";
 import prisma from "../db.js";
 
 /**
- * Middleware для извлечения пользователя из Bearer токена в PostgreSQL
+ * Middleware для извлечения пользователя из Bearer токена
  */
-export async function authenticate(req, res, next) {
+export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const authHeader = req.headers.authorization || "";
-    let token = null;
+    let token: string | null = null;
 
     if (authHeader.startsWith("Bearer ")) {
       token = authHeader.slice(7).trim();
@@ -40,12 +41,13 @@ export async function authenticate(req, res, next) {
 /**
  * Middleware для защиты маршрутов (требует обязательной авторизации)
  */
-export function requireAuth(req, res, next) {
+export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.user) {
-    return res.status(401).json({
+    res.status(401).json({
       error: "Unauthorized",
       message: "Для выполнения этого действия необходимо войти в аккаунт",
     });
+    return;
   }
   next();
 }
@@ -54,7 +56,7 @@ export function requireAuth(req, res, next) {
  * Вспомогательная функция для получения идентификатора пользователя
  * (для авторизованных — user.id, для гостей — x-guest-id или "guest")
  */
-export function getContextId(req) {
+export function getContextId(req: Request): string | null {
   if (req.user?.id) {
     return req.user.id;
   }

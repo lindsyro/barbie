@@ -1,5 +1,6 @@
 import { Router } from "express";
 import prisma from "../db.js";
+import type { Prisma } from "@prisma/client";
 
 const router = Router();
 
@@ -8,13 +9,13 @@ const PATTERN_INCLUDE = {
     include: {
       category: true,
     },
-    orderBy: { id: "asc" },
+    orderBy: { id: "asc" as const },
   },
 };
 
 /**
  * GET /api/patterns
- * Возвращает список выкроек из базы данных SQLite
+ * Возвращает список выкроек из базы данных
  * Поддерживает фильтрацию:
  *  - ?category=girls-1-6 (по slug категории)
  *  - ?dollId=2 (выкройки, которые подходят конкретной кукле)
@@ -24,9 +25,9 @@ router.get("/", async (req, res, next) => {
   try {
     const { category, dollId, search } = req.query;
 
-    const where = {};
+    const where: Prisma.PatternWhereInput = {};
 
-    const dollConditions = [];
+    const dollConditions: Prisma.DollWhereInput[] = [];
     if (category && category !== "all") {
       dollConditions.push({
         category: {
@@ -106,7 +107,7 @@ router.get("/:id", async (req, res, next) => {
     if (!pattern) {
       return res.status(404).json({
         error: "NotFound",
-        message: "Выкройка не найдена",
+        message: `Выкройка #${id} не найдена`,
       });
     }
 

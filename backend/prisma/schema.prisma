@@ -115,10 +115,10 @@ model Subscriber {
 }
 
 model DollCategory {
-  id    Int    @id @default(autoincrement())
-  slug  String @unique
-  name  String
-  order Int    @default(0)
+  id           Int    @id @default(autoincrement())
+  slug         String @unique
+  name         String
+  displayOrder Int    @default(0)
 
   dolls Doll[]
 
@@ -157,15 +157,15 @@ model Pattern {
 }
 
 model MenuItem {
-  id        Int      @id @default(autoincrement())
-  title     String
-  url       String
-  order     Int      @default(0)
-  target    String   @default("_self")
-  isVisible Boolean  @default(true)
-  isDynamic Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           Int      @id @default(autoincrement())
+  title        String
+  url          String
+  displayOrder Int      @default(0)
+  target       String   @default("_self")
+  isVisible    Boolean  @default(true)
+  isDynamic    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@map("menu_items")
 }

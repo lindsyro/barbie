@@ -5,18 +5,18 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
-function hashPassword(password, salt) {
+function hashPassword(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString("hex");
 }
 
-function verifyPassword(password, salt, originalHash) {
+function verifyPassword(password: string, salt: string, originalHash: string): boolean {
   const hash = hashPassword(password, salt);
   return crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(originalHash, "hex"));
 }
 
 /**
  * POST /api/auth/register
- * Регистрация нового пользователя в PostgreSQL
+ * Регистрация нового пользователя
  */
 router.post("/register", async (req, res, next) => {
   try {
@@ -100,7 +100,7 @@ router.post("/login", async (req, res, next) => {
     if (!trimmedEmail || !password) {
       return res.status(400).json({
         error: "ValidationError",
-        message: "Пожалуйста, укажите email и пароль",
+        message: "Укажите email и пароль",
       });
     }
 
@@ -108,21 +108,14 @@ router.post("/login", async (req, res, next) => {
       where: { email: trimmedEmail },
     });
 
-    if (!user) {
+    if (!user || !verifyPassword(password, user.salt, user.passwordHash)) {
       return res.status(401).json({
         error: "Unauthorized",
-        message: "Неверный email или пароль",
+        message: "Неверный адрес электронной почты или пароль",
       });
     }
 
-    const isPasswordValid = verifyPassword(password, user.salt, user.passwordHash);
-    if (!isPasswordValid) {
-      return res.status(401).json({
-        error: "Unauthorized",
-        message: "Неверный email или пароль",
-      });
-    }
-
+    // Создаем новую сессию
     const token = `token-${crypto.randomUUID()}`;
     await prisma.session.create({
       data: {
@@ -132,7 +125,7 @@ router.post("/login", async (req, res, next) => {
     });
 
     return res.json({
-      message: "Вход выполнен успешно",
+      message: "Успешная авторизация",
       token,
       user: {
         id: user.id,
@@ -150,7 +143,7 @@ router.post("/login", async (req, res, next) => {
  * GET /api/auth/me
  * Получение профиля текущего пользователя
  */
-router.get("/me", requireAuth, (req, res) => {
+router.get("/me", requireAuth, async (req, res) => {
   return res.json({
     user: req.user,
   });
@@ -158,16 +151,16 @@ router.get("/me", requireAuth, (req, res) => {
 
 /**
  * POST /api/auth/logout
- * Завершение сессии (удаление токена из базы)
+ * Завершение сессии (удаление токена)
  */
-router.post("/logout", async (req, res, next) => {
+router.post("/logout", requireAuth, async (req, res, next) => {
   try {
     if (req.token) {
       await prisma.session.deleteMany({
         where: { token: req.token },
       });
     }
-    return res.json({ message: "Вы успешно вышли из аккаунта" });
+    return res.json({ message: "Сессия завершена" });
   } catch (err) {
     next(err);
   }

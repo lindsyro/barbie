@@ -5,9 +5,9 @@ const router = Router();
 
 /**
  * GET /api/dolls
- * Возвращает полный список кукол из PostgreSQL
+ * Возвращает полный список кукол
  */
-router.get("/", async (req, res, next) => {
+router.get("/", async (_req, res, next) => {
   try {
     const dolls = await prisma.doll.findMany({
       include: {
@@ -29,7 +29,7 @@ router.get("/", async (req, res, next) => {
  * GET /api/dolls/categories
  * Возвращает список категорий и кукол для меню (только те, для которых есть выкройки)
  */
-router.get("/categories", async (req, res, next) => {
+router.get("/categories", async (_req, res, next) => {
   try {
     const categories = await prisma.dollCategory.findMany({
       where: {
@@ -47,7 +47,7 @@ router.get("/categories", async (req, res, next) => {
           orderBy: { id: "asc" },
         },
       },
-      orderBy: { order: "asc" },
+      orderBy: { displayOrder: "asc" },
     });
 
     return res.json({
