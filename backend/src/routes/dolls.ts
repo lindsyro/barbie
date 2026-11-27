@@ -1,59 +1,23 @@
 import { Router } from "express";
 import prisma from "../db.js";
+import type { DollItem, DollDetailItem } from "@shared/types/dolls.js";
 
 const router = Router();
 
 /**
  * GET /api/dolls
- * Возвращает полный список кукол
+ * Возвращает полный список кукол в виде массива DollItem[]
  */
 router.get("/", async (_req, res, next) => {
   try {
-    const dolls = await prisma.doll.findMany({
+    const dolls = (await prisma.doll.findMany({
       include: {
         category: true,
       },
       orderBy: { id: "asc" },
-    });
+    })) as unknown as DollItem[];
 
-    return res.json({
-      total: dolls.length,
-      items: dolls,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * GET /api/dolls/categories
- * Возвращает список категорий и кукол для меню (только те, для которых есть выкройки)
- */
-router.get("/categories", async (_req, res, next) => {
-  try {
-    const categories = await prisma.dollCategory.findMany({
-      where: {
-        dolls: {
-          some: {
-            patterns: { some: {} },
-          },
-        },
-      },
-      include: {
-        dolls: {
-          where: {
-            patterns: { some: {} },
-          },
-          orderBy: { id: "asc" },
-        },
-      },
-      orderBy: { displayOrder: "asc" },
-    });
-
-    return res.json({
-      total: categories.length,
-      items: categories,
-    });
+    return res.json(dolls);
   } catch (err) {
     next(err);
   }
@@ -73,7 +37,7 @@ router.get("/:id", async (req, res, next) => {
       });
     }
 
-    const doll = await prisma.doll.findUnique({
+    const doll = (await prisma.doll.findUnique({
       where: { id },
       include: {
         category: true,
@@ -81,7 +45,7 @@ router.get("/:id", async (req, res, next) => {
           orderBy: { id: "asc" },
         },
       },
-    });
+    })) as unknown as DollDetailItem | null;
 
     if (!doll) {
       return res.status(404).json({

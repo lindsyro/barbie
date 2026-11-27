@@ -5,7 +5,6 @@ import prisma from "./db.js";
 import { authenticate } from "./middleware/auth.js";
 import authRouter from "./routes/auth.js";
 import patternsRouter from "./routes/patterns.js";
-import categoriesRouter from "./routes/categories.js";
 import cartRouter from "./routes/cart.js";
 import wishlistRouter from "./routes/wishlist.js";
 import ordersRouter from "./routes/orders.js";
@@ -75,7 +74,6 @@ app.get("/api/health", async (_req: Request, res: Response) => {
 // 6. Подключение маршрутов API
 app.use("/api/auth", authRouter);
 app.use("/api/patterns", patternsRouter);
-app.use("/api/categories", categoriesRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/wishlist", wishlistRouter);
 app.use("/api/orders", ordersRouter);

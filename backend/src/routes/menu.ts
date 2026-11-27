@@ -1,12 +1,13 @@
 import { Router } from "express";
 import prisma from "../db.js";
+import type { MenuItem } from "@shared/types/menu.js";
 
 const router = Router();
 
 /**
  * GET /api/menu
- * Возвращает список пунктов меню (по умолчанию только видимые, отсортированные по displayOrder)
- * Query: ?all=true — возвращает все пункты, включая скрытые (для админ-панели)
+ * Возвращает готовое дерево меню для шапки сайта (включая вложенные категории кукол для каталога)
+ * Query: ?all=true — возвращает плоские записи меню для админ-панели
  */
 router.get("/", async (req, res, next) => {
   try {
@@ -17,10 +18,82 @@ router.get("/", async (req, res, next) => {
       orderBy: { displayOrder: "asc" },
     });
 
-    return res.json({
-      total: items.length,
-      items,
+    if (showAll) {
+      return res.json({
+        total: items.length,
+        items,
+      });
+    }
+
+    // Загружаем категории и кукол для мега-меню (только тех, у кого есть выкройки)
+    const categories = await prisma.dollCategory.findMany({
+      where: {
+        dolls: {
+          some: {
+            patterns: { some: {} },
+          },
+        },
+      },
+      include: {
+        dolls: {
+          where: {
+            patterns: { some: {} },
+          },
+          orderBy: { id: "asc" },
+        },
+      },
+      orderBy: { displayOrder: "asc" },
     });
+
+    const allPatternsItem: MenuItem = {
+      id: "all-patterns",
+      label: "Все выкройки каталога",
+      href: "#catalog",
+    };
+
+    const categoryItems: MenuItem[] = categories.map((cat) => {
+      const dolls = cat.dolls || [];
+      const allInCatItem: MenuItem = {
+        id: `${cat.slug}-all`,
+        label: "Все выкройки раздела",
+        href: `#${cat.slug}`,
+      };
+
+      const dollItems: MenuItem[] = dolls.map((doll) => ({
+        id: `doll-${doll.id}`,
+        label: doll.nameRu || doll.nameEn,
+        href: `#${cat.slug}?doll=${doll.id}`,
+        description:
+          doll.nameEn && doll.nameEn !== doll.nameRu ? doll.nameEn : undefined,
+      }));
+
+      return {
+        id: cat.slug || `category-${cat.id}`,
+        label: cat.name,
+        href: `#${cat.slug}`,
+        children: [allInCatItem, ...dollItems],
+      };
+    });
+
+    const catalogChildren = [allPatternsItem, ...categoryItems];
+
+    const menuTree: MenuItem[] = items.map((item) => {
+      const menuItem: MenuItem = {
+        id: String(item.id),
+        label: item.title,
+        href: item.url,
+        target: item.target,
+        isDynamic: item.isDynamic,
+      };
+
+      if (item.isDynamic || item.url === "#catalog") {
+        menuItem.children = catalogChildren;
+      }
+
+      return menuItem;
+    });
+
+    return res.json(menuTree);
   } catch (err) {
     next(err);
   }
