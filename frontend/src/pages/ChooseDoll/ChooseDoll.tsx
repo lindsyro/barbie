@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router";
 import {
   Breadcrumbs,
   PageHeader,
@@ -6,26 +7,14 @@ import {
   DollCard,
   DollMeasurementsModal,
 } from "@/components/index.ts";
-import { useAsyncData } from "@/hooks/index.ts";
-import { fetchDolls } from "@/api/dolls.ts";
-import type { DollItem } from "./types.ts";
+import { useDolls } from "@/api/dolls.ts";
+import type { DollItem } from "../types.ts";
 import { searchDolls } from "./searchDolls.ts";
 import "./chooseDoll.css";
 
-export interface ChooseDollProps {
-  onBackToMain?: () => void;
-  onNavigateToCatalog?: (categoryOrHash?: string) => void;
-}
-
-export const ChooseDoll: React.FC<ChooseDollProps> = ({
-  onBackToMain,
-  onNavigateToCatalog,
-}) => {
-  // Универсальная загрузка кукол из базы данных PostgreSQL
-  const { data: dolls = [], isLoading } = useAsyncData(fetchDolls, {
-    initialData: [],
-  });
-
+export const ChooseDoll = () => {
+  const navigate = useNavigate();
+  const { data: dolls = [], isLoading, isError } = useDolls();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedDoll, setSelectedDoll] = useState<DollItem | null>(null);
 
@@ -35,15 +24,8 @@ export const ChooseDoll: React.FC<ChooseDollProps> = ({
   }, [dolls, searchQuery]);
 
   const handleSelectDollPatterns = useCallback(
-    (_doll: DollItem) => {
-      // Временная заглушка: переход ко всем выкройкам каталога
-      if (onNavigateToCatalog) {
-        onNavigateToCatalog("catalog");
-      } else {
-        window.location.hash = "catalog";
-      }
-    },
-    [onNavigateToCatalog]
+    (_doll: DollItem) => navigate("/"),
+    [navigate],
   );
 
   const handleCloseModal = useCallback(() => {
@@ -54,7 +36,9 @@ export const ChooseDoll: React.FC<ChooseDollProps> = ({
     <div className="page-container choose-doll-page">
       {/* Верхняя строка: хлебные крошки слева, компактный поиск справа */}
       <div className="page-top-bar">
-        <Breadcrumbs current="Выбрать куклу" onBackToMain={onBackToMain} />
+        <Breadcrumbs
+          current="Выбрать куклу"
+        />
         <SearchInput
           value={searchQuery}
           onChange={setSearchQuery}
@@ -69,6 +53,13 @@ export const ChooseDoll: React.FC<ChooseDollProps> = ({
       {isLoading ? (
         <div className="dolls-empty">
           <p className="dolls-empty__desc">Загрузка кукол из базы данных...</p>
+        </div>
+      ) : isError ? (
+        <div className="dolls-empty">
+          <h3 className="dolls-empty__title">Не удалось загрузить кукол</h3>
+          <p className="dolls-empty__desc">
+            Проверьте соединение и попробуйте обновить страницу.
+          </p>
         </div>
       ) : filteredDolls.length === 0 ? (
         <div className="dolls-empty">

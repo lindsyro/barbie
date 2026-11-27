@@ -1,51 +1,56 @@
 import React from "react";
+import { Link } from "react-router";
 import "./breadcrumbs.css";
 
 export interface BreadcrumbItem {
   label: string;
-  href?: string;
-  onClick?: () => void;
+  to: string;
 }
 
 export interface BreadcrumbsProps {
   items?: BreadcrumbItem[];
   current?: string;
-  onBackToMain?: () => void;
   className?: string;
 }
 
-export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
-  items,
-  current,
-  onBackToMain,
-  className = "",
-}) => {
-  const trail: BreadcrumbItem[] = items ?? [
-    { label: "Главная", href: "#main", onClick: onBackToMain },
-  ];
+const DEFAULT_ITEMS: BreadcrumbItem[] = [{ label: "Главная", to: "/" }];
 
+export const Breadcrumbs = React.memo(function Breadcrumbs({
+  items = DEFAULT_ITEMS,
+  current,
+  className,
+}: BreadcrumbsProps) {
   return (
-    <nav className={`breadcrumbs ${className}`} aria-label="Хлебные крошки">
-      {trail.map((item, index) => (
-        <React.Fragment key={index}>
-          {index > 0 && <span className="breadcrumbs__sep">/</span>}
-          <a
-            href={item.href ?? "#"}
-            onClick={item.onClick}
-            className="breadcrumbs__link"
-          >
-            {item.label}
-          </a>
-        </React.Fragment>
-      ))}
-      {current && (
-        <>
-          <span className="breadcrumbs__sep">/</span>
-          <span className="breadcrumbs__current">{current}</span>
-        </>
-      )}
+    <nav
+      className={className ? `breadcrumbs ${className}` : "breadcrumbs"}
+      aria-label="Хлебные крошки"
+    >
+      <ol className="breadcrumbs__list">
+        {items.map((item, index) => (
+          <React.Fragment key={`${item.to}-${index}`}>
+            {index > 0 && (
+              <span className="breadcrumbs__sep" aria-hidden="true">
+                /
+              </span>
+            )}
+            <Link to={item.to} className="breadcrumbs__link">
+              {item.label}
+            </Link>
+          </React.Fragment>
+        ))}
+        {current && (
+          <>
+            <span className="breadcrumbs__sep" aria-hidden="true">
+              /
+            </span>
+            <span className="breadcrumbs__current" aria-current="page">
+              {current}
+            </span>
+          </>
+        )}
+      </ol>
     </nav>
   );
-};
+});
 
 export default Breadcrumbs;
