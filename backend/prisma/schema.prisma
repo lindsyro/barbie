@@ -7,12 +7,16 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─────────────────────────────────────────────────────────────
+// Пользователи и сессии
+// ─────────────────────────────────────────────────────────────
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
   name         String
   passwordHash String
-  salt         String
+  salt         String // не нужен, если хеширование bcrypt/argon2 (соль уже внутри passwordHash)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -20,99 +24,28 @@ model User {
   cartItems CartItem[]
   wishlist  WishlistItem[]
   orders    Order[]
+  reviews   Review[]
 
   @@map("users")
 }
 
 model Session {
   id        String   @id @default(uuid())
-  token     String   @unique
+  /// SHA-256 от токена. Сам токен хранится только у клиента.
+  tokenHash String   @unique
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  expiresAt DateTime
 
+  @@index([userId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 
-model CartItem {
-  id        String   @id @default(uuid())
-  contextId String
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  patternId Int
-  pattern   Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
-  addedAt   DateTime @default(now())
-
-  @@unique([contextId, patternId])
-  @@map("cart_items")
-}
-
-model WishlistItem {
-  id        String   @id @default(uuid())
-  contextId String
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  patternId Int
-  pattern   Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
-  addedAt   DateTime @default(now())
-
-  @@unique([contextId, patternId])
-  @@map("wishlist_items")
-}
-
-model Order {
-  id            String   @id
-  userId        String?
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  userEmail     String
-  userName      String
-  status        String   @default("paid")
-  paymentMethod String   @default("card")
-  totalAmount   Int
-  currency      String   @default("RUB")
-  createdAt     DateTime @default(now())
-
-  items OrderItem[]
-
-  @@map("orders")
-}
-
-model OrderItem {
-  id          String  @id @default(uuid())
-  orderId     String
-  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  patternId   Int
-  pattern     Pattern @relation(fields: [patternId], references: [id], onDelete: Restrict)
-  title       String
-  doll        String
-  price       Int
-  format      String
-  downloadUrl String
-
-  @@unique([orderId, patternId])
-  @@map("order_items")
-}
-
-model Review {
-  id           Int      @id @default(autoincrement())
-  author       String
-  doll         String
-  patternTitle String
-  rating       Int      @default(5)
-  text         String
-  createdAt    DateTime @default(now())
-
-  @@map("reviews")
-}
-
-model Subscriber {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  promoCode String   @default("GOOSE10")
-  createdAt DateTime @default(now())
-
-  @@map("subscribers")
-}
+// ─────────────────────────────────────────────────────────────
+// Каталог: категории, куклы, выкройки
+// ─────────────────────────────────────────────────────────────
 
 model DollCategory {
   id           Int    @id @default(autoincrement())
@@ -127,34 +60,177 @@ model DollCategory {
 
 model Doll {
   id                   Int     @id @default(autoincrement())
-  fileName             String
+  fileName             String // файл изображения куклы
   nameEn               String
   nameRu               String
-  height               Float
+  height               Float // рост куклы, см
   measurementsFileName String?
 
   categoryId Int
   category   DollCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   patterns   Pattern[]    @relation("DollPatterns")
 
+  @@index([categoryId])
   @@map("dolls")
 }
 
 model Pattern {
-  id    Int    @id @default(autoincrement())
-  title String
-  price Int
+  id          Int     @id @default(autoincrement())
+  title       String
+  /// Цена в рублях (целое). Единицу не менять: на ней построены заказы.
+  price       Int
+  /// Только опубликованные выкройки видны в каталоге и создают пункты меню.
+  isPublished Boolean @default(false)
 
   dolls         Doll[]         @relation("DollPatterns")
+  files         PatternFile[]
   cartItems     CartItem[]
   wishlistItems WishlistItem[]
   orderItems    OrderItem[]
+  reviews       Review[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([isPublished])
   @@map("patterns")
 }
+
+/// Файлы, которые получает покупатель выкройки (по одному на формат).
+model PatternFile {
+  id         Int      @id @default(autoincrement())
+  patternId  Int
+  pattern    Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
+  /// Формат: например "pdf-a4", "pdf-a0", "projector"
+  format     String
+  /// Подпись для интерфейса, например "PDF для печати на A4"
+  label      String?
+  /// Ключ или путь во внутреннем (непубличном) хранилище, не URL.
+  /// Ссылку для скачивания генерируйте на сервере после проверки заказа.
+  storageKey String
+  sizeBytes  Int?
+  createdAt  DateTime @default(now())
+
+  @@unique([patternId, format])
+  @@index([patternId])
+  @@map("pattern_files")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Корзина и избранное
+// ─────────────────────────────────────────────────────────────
+
+/// contextId: идентификатор гостевой сессии или id пользователя (вошедший пользователь).
+model CartItem {
+  id        String   @id @default(uuid())
+  contextId String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patternId Int
+  pattern   Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@unique([contextId, patternId])
+  @@index([userId])
+  @@index([patternId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid())
+  contextId String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patternId Int
+  pattern   Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@unique([contextId, patternId])
+  @@index([userId])
+  @@index([patternId])
+  @@map("wishlist_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Заказы
+// ─────────────────────────────────────────────────────────────
+
+model Order {
+  id            String   @id @default(uuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail     String
+  userName      String
+  /// paid | refunded | cancelled
+  status        String   @default("paid")
+  /// card | sbp | ...
+  paymentMethod String   @default("card")
+  totalAmount   Int
+  currency      String   @default("RUB")
+  createdAt     DateTime @default(now())
+
+  items OrderItem[]
+
+  @@index([userId])
+  @@index([userEmail])
+  @@map("orders")
+}
+
+/// Снимок купленной выкройки на момент заказа. Файлы берутся из PatternFile
+/// выкройки: покупка даёт доступ ко всем её файлам.
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  patternId Int
+  pattern   Pattern @relation(fields: [patternId], references: [id], onDelete: Restrict)
+  title     String // название выкройки на момент покупки
+  dollName  String // название кукол(ы) для отображения
+  price     Int // цена на момент покупки
+
+  @@unique([orderId, patternId])
+  @@index([patternId])
+  @@map("order_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Отзывы и подписчики
+// ─────────────────────────────────────────────────────────────
+
+model Review {
+  id           Int      @id @default(autoincrement())
+  author       String
+  doll         String
+  patternTitle String
+  rating       Int      @default(5) // 1–5, проверять на сервере
+  text         String
+  /// Показывать только после модерации
+  isPublished  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  patternId Int?
+  pattern   Pattern? @relation(fields: [patternId], references: [id], onDelete: SetNull)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([patternId])
+  @@index([userId])
+  @@index([isPublished, createdAt])
+  @@map("reviews")
+}
+
+model Subscriber {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  promoCode String   @default("GOOSE10")
+  createdAt DateTime @default(now())
+
+  @@map("subscribers")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Меню
+// ─────────────────────────────────────────────────────────────
 
 model MenuItem {
   id           Int      @id @default(autoincrement())

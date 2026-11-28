@@ -8,98 +8,202 @@ const __dirname = path.dirname(__filename);
 
 const prisma = new PrismaClient();
 
+/** Старые хеш-адреса ("#catalog") превращаем в пути ("/catalog") */
+const toPath = (url) => (url.startsWith("#") ? `/${url.slice(1)}` : url);
+
+const json = (value) => JSON.stringify(value, null, 2);
+
 async function exportSeed() {
   console.log("📦 Экспорт текущих данных из базы в prisma/seed.js...");
 
   const categories = await prisma.dollCategory.findMany({
     orderBy: { id: "asc" },
   });
+  const dolls = await prisma.doll.findMany({ orderBy: { id: "asc" } });
 
-  const dolls = await prisma.doll.findMany({
-    orderBy: { id: "asc" },
-  });
+  // Защита: не перезаписываем seed.js данными из пустой базы
+  if (categories.length === 0 && dolls.length === 0) {
+    throw new Error(
+      "База пуста (нет категорий и кукол). Экспорт остановлен, чтобы не затереть seed.js.",
+    );
+  }
 
   const patterns = await prisma.pattern.findMany({
-    include: {
-      dolls: { select: { id: true } },
-    },
+    include: { dolls: { select: { id: true } } },
     orderBy: { id: "asc" },
   });
-
-  const reviews = await prisma.review.findMany({
+  const patternFiles = await prisma.patternFile.findMany({
     orderBy: { id: "asc" },
   });
-
+  const reviews = await prisma.review.findMany({ orderBy: { id: "asc" } });
   const subscribers = await prisma.subscriber.findMany({
     orderBy: { id: "asc" },
   });
-
   const menuItems = await prisma.menuItem.findMany({
-    orderBy: { order: "asc" },
+    orderBy: { displayOrder: "asc" },
   });
 
-  // Получаем корзину и избранное демо-пользователя (если есть)
+  // Корзина и избранное демо-пользователя (только для существующих выкроек)
+  const existingPatternIds = new Set(patterns.map((p) => p.id));
   const demoUser = await prisma.user.findUnique({
     where: { email: "demo@goose.ru" },
-    include: {
-      cartItems: true,
-      wishlist: true,
-    },
+    include: { cartItems: true, wishlist: true },
   });
+  const cartPatternIds = (demoUser?.cartItems ?? [])
+    .map((c) => c.patternId)
+    .filter((id) => existingPatternIds.has(id));
+  const wishlistPatternIds = (demoUser?.wishlist ?? [])
+    .map((w) => w.patternId)
+    .filter((id) => existingPatternIds.has(id));
 
-  const cartPatternIds = demoUser?.cartItems?.length
-    ? demoUser.cartItems.map((c) => c.patternId)
-    : [27, 19];
+  const categoriesData = categories.map((c) => ({
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    displayOrder: c.displayOrder,
+  }));
 
-  const wishlistPatternIds = demoUser?.wishlist?.length
-    ? demoUser.wishlist.map((w) => w.patternId)
-    : [27, 21, 22];
+  const dollsData = dolls.map((d) => ({
+    id: d.id,
+    fileName: d.fileName,
+    nameEn: d.nameEn,
+    nameRu: d.nameRu,
+    height: d.height,
+    measurementsFileName: d.measurementsFileName ?? null,
+    categoryId: d.categoryId,
+  }));
 
-  const transformedPatterns = patterns.map((p) => ({
+  const patternsData = patterns.map((p) => ({
     id: p.id,
     title: p.title,
     price: p.price,
+    isPublished: p.isPublished,
     dollIds: p.dolls.map((d) => d.id),
   }));
 
-  const transformedReviews = reviews.map((r) => ({
+  const patternFilesData = patternFiles.map((f) => ({
+    patternId: f.patternId,
+    format: f.format,
+    label: f.label,
+    storageKey: f.storageKey,
+    sizeBytes: f.sizeBytes,
+  }));
+
+  const reviewsData = reviews.map((r) => ({
     author: r.author,
     doll: r.doll,
     patternTitle: r.patternTitle,
     rating: r.rating,
     text: r.text,
+    isPublished: r.isPublished,
+    patternId:
+      r.patternId !== null && existingPatternIds.has(r.patternId)
+        ? r.patternId
+        : null,
+  }));
+
+  const subscribersData = subscribers.map((s) => ({
+    email: s.email,
+    promoCode: s.promoCode,
   }));
 
   const defaultMenuItems = [
-    { id: 1, title: "Каталог выкроек", url: "#catalog", order: 1, target: "_self", isVisible: true, isDynamic: true },
-    { id: 2, title: "Видеоуроки", url: "#tutorials", order: 2, target: "_self", isVisible: true, isDynamic: false },
-    { id: 3, title: "Курсы", url: "#courses", order: 3, target: "_self", isVisible: true, isDynamic: false },
-    { id: 4, title: "Бесплатно", url: "#free", order: 4, target: "_self", isVisible: true, isDynamic: false },
-    { id: 5, title: "Полезное", url: "#useful", order: 5, target: "_self", isVisible: true, isDynamic: false },
-    { id: 6, title: "О нас", url: "#about", order: 6, target: "_self", isVisible: true, isDynamic: false },
+    { id: 1, title: "Каталог выкроек", url: "/catalog", displayOrder: 1, target: "_self", isVisible: true, isDynamic: true },
+    { id: 2, title: "Видеоуроки", url: "/tutorials", displayOrder: 2, target: "_self", isVisible: true, isDynamic: false },
+    { id: 3, title: "Курсы", url: "/courses", displayOrder: 3, target: "_self", isVisible: true, isDynamic: false },
+    { id: 4, title: "Бесплатно", url: "/free", displayOrder: 4, target: "_self", isVisible: true, isDynamic: false },
+    { id: 5, title: "Полезное", url: "/useful", displayOrder: 5, target: "_self", isVisible: true, isDynamic: false },
+    { id: 6, title: "О нас", url: "/about", displayOrder: 6, target: "_self", isVisible: true, isDynamic: false },
   ];
 
-  const transformedMenuItems = menuItems.length > 0
-    ? menuItems.map((m) => ({
-        id: m.id,
-        title: m.title,
-        url: m.url,
-        order: m.order,
-        target: m.target,
-        isVisible: m.isVisible,
-        isDynamic: m.isDynamic,
-      }))
-    : defaultMenuItems;
+  const menuItemsData =
+    menuItems.length > 0
+      ? menuItems.map((m) => ({
+          id: m.id,
+          title: m.title,
+          url: toPath(m.url),
+          displayOrder: m.displayOrder,
+          target: m.target,
+          isVisible: m.isVisible,
+          isDynamic: m.isDynamic,
+        }))
+      : defaultMenuItems;
 
+  // Данные вынесены в константы вверху сгенерированного файла,
+  // а код ниже написан без вложенных шаблонных строк — экранировать нечего.
   const content = `import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
 
 const prisma = new PrismaClient();
 
-async function main() {
-  console.log("🌱 Наполнение базы данных goose начальными данными (пользователи, отзывы, подписки)...");
+const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
-  // 1. Демо-пользователь
+const DEMO_TOKEN = "demo-token-12345";
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+const DOLL_CATEGORIES = ${json(categoriesData)};
+
+const DOLLS_DATA = ${json(dollsData)};
+
+const PATTERNS_DATA = ${json(patternsData)};
+
+const PATTERN_FILES_DATA = ${json(patternFilesData)};
+
+const REVIEWS_DATA = ${json(reviewsData)};
+
+const SUBSCRIBERS_DATA = ${json(subscribersData)};
+
+const MENU_ITEMS_DATA = ${json(menuItemsData)};
+
+const DEMO_CART_PATTERN_IDS = ${JSON.stringify(cartPatternIds)};
+const DEMO_WISHLIST_PATTERN_IDS = ${JSON.stringify(wishlistPatternIds)};
+
+async function main() {
+  console.log("🌱 Наполнение базы данных goose начальными данными...");
+
+  // 1. Категории кукол
+  for (const cat of DOLL_CATEGORIES) {
+    await prisma.dollCategory.upsert({
+      where: { id: cat.id },
+      update: { slug: cat.slug, name: cat.name, displayOrder: cat.displayOrder },
+      create: cat,
+    });
+  }
+  console.log("✓ Категории кукол: " + DOLL_CATEGORIES.length);
+
+  // 2. Куклы
+  for (const doll of DOLLS_DATA) {
+    await prisma.doll.upsert({
+      where: { id: doll.id },
+      update: doll,
+      create: doll,
+    });
+  }
+  console.log("✓ Куклы: " + DOLLS_DATA.length);
+
+  // 3. Выкройки и связи с куклами
+  for (const { dollIds, ...pattern } of PATTERNS_DATA) {
+    await prisma.pattern.upsert({
+      where: { id: pattern.id },
+      update: { ...pattern, dolls: { set: dollIds.map((id) => ({ id })) } },
+      create: { ...pattern, dolls: { connect: dollIds.map((id) => ({ id })) } },
+    });
+  }
+  console.log("✓ Выкройки: " + PATTERNS_DATA.length);
+
+  // 4. Файлы выкроек
+  for (const file of PATTERN_FILES_DATA) {
+    await prisma.patternFile.upsert({
+      where: {
+        patternId_format: { patternId: file.patternId, format: file.format },
+      },
+      update: file,
+      create: file,
+    });
+  }
+  console.log("✓ Файлы выкроек: " + PATTERN_FILES_DATA.length);
+
+  // 5. Демо-пользователь
   const demoSalt = crypto.randomBytes(16).toString("hex");
   const demoPasswordHash = crypto.scryptSync("password123", demoSalt, 64).toString("hex");
 
@@ -114,62 +218,42 @@ async function main() {
     },
   });
 
-  // Демо-токен
+  // Демо-сессия: в базе хранится хеш токена, клиент использует сам токен
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
   await prisma.session.upsert({
-    where: { token: "demo-token-12345" },
-    update: {},
-    create: {
-      token: "demo-token-12345",
-      userId: demoUser.id,
-    },
+    where: { tokenHash: sha256(DEMO_TOKEN) },
+    update: { expiresAt },
+    create: { tokenHash: sha256(DEMO_TOKEN), userId: demoUser.id, expiresAt },
   });
 
-  // Предзаполненная корзина демо-пользователя
+  // 6. Корзина и избранное демо-пользователя (после выкроек: нужны внешние ключи)
   await prisma.cartItem.deleteMany({ where: { contextId: demoUser.id } });
   await prisma.cartItem.createMany({
-    data: ${JSON.stringify(
-      cartPatternIds.map((patternId) => ({
-        contextId: "__DEMO_USER_ID__",
-        userId: "__DEMO_USER_ID__",
-        patternId,
-      })),
-      null,
-      6
-    ).replace(/"__DEMO_USER_ID__"/g, "demoUser.id")},
+    data: DEMO_CART_PATTERN_IDS.map((patternId) => ({
+      contextId: demoUser.id,
+      userId: demoUser.id,
+      patternId,
+    })),
   });
 
-  // Предзаполненное избранное демо-пользователя
   await prisma.wishlistItem.deleteMany({ where: { contextId: demoUser.id } });
   await prisma.wishlistItem.createMany({
-    data: ${JSON.stringify(
-      wishlistPatternIds.map((patternId) => ({
-        contextId: "__DEMO_USER_ID__",
-        userId: "__DEMO_USER_ID__",
-        patternId,
-      })),
-      null,
-      6
-    ).replace(/"__DEMO_USER_ID__"/g, "demoUser.id")},
+    data: DEMO_WISHLIST_PATTERN_IDS.map((patternId) => ({
+      contextId: demoUser.id,
+      userId: demoUser.id,
+      patternId,
+    })),
   });
-
   console.log("✓ Демо-пользователь (demo@goose.ru / password123) создан");
 
-  // 2. Отзывы
-  const reviewsCount = await prisma.review.count();
-  if (reviewsCount === 0) {
-    await prisma.review.createMany({
-      data: ${JSON.stringify(transformedReviews, null, 8).trim()},
-    });
-    console.log("✓ Отзывы добавлены");
+  // 7. Отзывы
+  if ((await prisma.review.count()) === 0 && REVIEWS_DATA.length > 0) {
+    await prisma.review.createMany({ data: REVIEWS_DATA });
+    console.log("✓ Отзывы: " + REVIEWS_DATA.length);
   }
 
-  // 3. Подписчики
-  const subscribersData = ${JSON.stringify(
-    subscribers.map((s) => ({ email: s.email, promoCode: s.promoCode })),
-    null,
-    4
-  )};
-  for (const sub of subscribersData) {
+  // 8. Подписчики
+  for (const sub of SUBSCRIBERS_DATA) {
     await prisma.subscriber.upsert({
       where: { email: sub.email },
       update: {},
@@ -177,125 +261,15 @@ async function main() {
     });
   }
 
-  // 4. Категории кукол (doll_categories)
-  const DOLL_CATEGORIES = ${JSON.stringify(
-    categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, order: c.order })),
-    null,
-    4
-  )};
-
-  console.log("Добавление категорий в doll_categories...");
-  for (const cat of DOLL_CATEGORIES) {
-    await prisma.dollCategory.upsert({
-      where: { id: cat.id },
-      update: {
-        slug: cat.slug,
-        name: cat.name,
-        order: cat.order,
-      },
-      create: {
-        id: cat.id,
-        slug: cat.slug,
-        name: cat.name,
-        order: cat.order,
-      },
-    });
-  }
-  console.log(\`✓ Категории кукол добавлены (\${DOLL_CATEGORIES.length} категории)\`);
-
-  // 5. Таблица dolls
-  const DOLLS_DATA = ${JSON.stringify(
-    dolls.map((d) => ({
-      id: d.id,
-      fileName: d.fileName,
-      nameEn: d.nameEn,
-      nameRu: d.nameRu,
-      categoryId: d.categoryId,
-      height: d.height,
-      measurementsFileName: d.measurementsFileName || null,
-    })),
-    null,
-    4
-  )};
-
-  console.log("Добавление кукол в таблицу dolls...");
-  for (const doll of DOLLS_DATA) {
-    await prisma.doll.upsert({
-      where: { id: doll.id },
-      update: {
-        fileName: doll.fileName,
-        nameEn: doll.nameEn,
-        nameRu: doll.nameRu,
-        height: doll.height,
-        categoryId: doll.categoryId,
-        measurementsFileName: doll.measurementsFileName || null,
-      },
-      create: {
-        id: doll.id,
-        fileName: doll.fileName,
-        nameEn: doll.nameEn,
-        nameRu: doll.nameRu,
-        height: doll.height,
-        categoryId: doll.categoryId,
-        measurementsFileName: doll.measurementsFileName || null,
-      },
-    });
-  }
-  console.log(\`✓ Таблица dolls заполнена (\${DOLLS_DATA.length} кукол)\`);
-
-  // 6. Таблица patterns и связи с куклами
-  console.log("Добавление выкроек в patterns и связей со связанными куклами...");
-  const PATTERNS_DATA = ${JSON.stringify(transformedPatterns, null, 4)};
-
-  for (const p of PATTERNS_DATA) {
-    await prisma.pattern.upsert({
-      where: { id: p.id },
-      update: {
-        title: p.title,
-        price: p.price,
-        dolls: {
-          set: p.dollIds.map((id) => ({ id })),
-        },
-      },
-      create: {
-        id: p.id,
-        title: p.title,
-        price: p.price,
-        dolls: {
-          connect: p.dollIds.map((id) => ({ id })),
-        },
-      },
-    });
-  }
-  console.log(\`✓ Таблица patterns заполнена (\${PATTERNS_DATA.length} выкроек со связями)\`);
-
-  // 7. Таблица menu_items
-  console.log("Добавление пунктов меню в menu_items...");
-  const MENU_ITEMS_DATA = \${JSON.stringify(transformedMenuItems, null, 4)};
-
+  // 9. Пункты меню
   for (const item of MENU_ITEMS_DATA) {
     await prisma.menuItem.upsert({
       where: { id: item.id },
-      update: {
-        title: item.title,
-        url: item.url,
-        order: item.order,
-        target: item.target,
-        isVisible: item.isVisible,
-        isDynamic: item.isDynamic,
-      },
-      create: {
-        id: item.id,
-        title: item.title,
-        url: item.url,
-        order: item.order,
-        target: item.target,
-        isVisible: item.isVisible,
-        isDynamic: item.isDynamic,
-      },
+      update: item,
+      create: item,
     });
   }
-  console.log(\`✓ Таблица menu_items заполнена (\${MENU_ITEMS_DATA.length} пунктов меню)\`);
+  console.log("✓ Пункты меню: " + MENU_ITEMS_DATA.length);
 
   console.log("🎉 База данных goose успешно наполнена!");
 }
@@ -312,12 +286,13 @@ main()
 
   const seedPath = path.join(__dirname, "seed.js");
   await fs.writeFile(seedPath, content, "utf-8");
-  console.log(`✅ prisma/seed.js успешно обновлён данными из текущей базы:`);
+  console.log("✅ prisma/seed.js обновлён данными из текущей базы:");
   console.log(`   - Категорий: ${categories.length}`);
   console.log(`   - Кукол: ${dolls.length}`);
   console.log(`   - Выкроек: ${patterns.length}`);
+  console.log(`   - Файлов выкроек: ${patternFiles.length}`);
   console.log(`   - Отзывов: ${reviews.length}`);
-  console.log(`   - Пунктов меню: ${transformedMenuItems.length}`);
+  console.log(`   - Пунктов меню: ${menuItemsData.length}`);
 }
 
 exportSeed()
