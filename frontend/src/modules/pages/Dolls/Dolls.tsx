@@ -1,10 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router";
-import {
-  DollCard,
-  DollMeasurementsModal,
-  PageHeaderBar,
-} from "@/modules/components/index.ts";
+import { PageHeaderBar } from "@/modules/components/index.ts";
+import { DollCard, DollMeasurementsModal } from "./components/index.ts";
 
 import { useDolls } from "@/api/dolls.ts";
 import type { DollItem } from "@shared/types/dolls.d.ts";

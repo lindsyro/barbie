@@ -39,10 +39,10 @@ export { PageHeaderBar } from "./PageHeaderBar/PageHeaderBar";
 // export { PatternModal } from "./PatternModal/index.ts";
 // export type { PatternModalProps } from "./PatternModal/index.ts";
 
-export { DollCard } from "./DollCard/DollCard";
+// export { DollCard } from "./DollCard/DollCard";
 // export type { DollCardProps } from "./DollCard/index.ts";
 
-export { DollMeasurementsModal } from "./DollMeasurementsModal/DollMeasurementsModal";
+// export { DollMeasurementsModal } from "./DollMeasurementsModal/DollMeasurementsModal";
 // export { PageHeaderBar } from "./PageHeaderBar/PageHeaderBar";
 // export type { DollMeasurementsModalProps } from "./DollMeasurementsModal/index.ts";
 
