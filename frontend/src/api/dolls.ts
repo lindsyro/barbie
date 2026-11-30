@@ -4,12 +4,7 @@
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { DollItem, DollPatternsItem } from "@shared/types/dolls.d.ts";
-
-const API_BASE =
-  import.meta.env.VITE_API_URL ||
-  (typeof window !== "undefined" && window.location.hostname === "localhost"
-    ? "http://localhost:3001"
-    : "");
+import { getJson, API_BASE } from "./utils.ts";
 
 /* -------------------------------------------------------------------------- */
 /* Query keys                                                                 */
@@ -20,22 +15,6 @@ export const dollKeys = {
   list: () => [...dollKeys.all, "list"] as const,
   detail: (id: number) => [...dollKeys.all, "detail", id] as const,
 };
-
-/* -------------------------------------------------------------------------- */
-/* Fetchers (бросают ошибки — обработкой занимается React Query)              */
-/* -------------------------------------------------------------------------- */
-
-async function getJson<T>(
-  url: string,
-  errorMessage: string,
-  signal: AbortSignal,
-): Promise<T> {
-  const res = await fetch(url, { signal });
-  if (!res.ok) {
-    throw new Error(`${errorMessage}: ${res.status}`);
-  }
-  return res.json() as Promise<T>;
-}
 
 /** Загружает список кукол (/api/dolls) — возвращает чистый массив DollItem[] */
 export async function fetchDolls(signal: AbortSignal): Promise<DollItem[]> {
