@@ -11,7 +11,8 @@
     /* Path Aliases */
     "paths": {
       "@/*": ["./src/*"],
-      "@shared/*": ["../shared/*"]
+      "@shared/*": ["../shared/*"],
+      "@components/*": ["./src/components"],
     },
 
     /* Bundler mode */
@@ -28,5 +29,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "../shared", "../../srcOLD/router.tsx"]
+  "include": ["src", "../shared", "../../srcOLD/CatalogOld.tsx", "../../srcOLD/pages/old", "../../srcOLD/components/PagePlaceholder", "../../srcOLD/components/WishlistGuestBanner", "../../srcOLD/components/PatternModal"]
 }

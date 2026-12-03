@@ -3,8 +3,8 @@
  */
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import type { PatternItem, PatternDetail } from "@/shared/types/patterns"; // корректный путь к общим типам
-import { getJson, API_BASE } from "./utils.ts";
+import type { PatternItem, PatternDetails } from "@shared/types/patterns"; // корректный путь к общим типам
+import { getJson } from "./http.ts";
 
 /* -------------------------------------------------------------------------- */
 /* Query keys                                                                 */
@@ -20,28 +20,30 @@ export const patternKeys = {
 /* -------------------------------------------------------------------------- */
 
 /** Получить список всех выкроек – GET /api/patterns */
+//! обрати внимание, тут есть total
 export async function fetchPatterns(
   signal: AbortSignal,
 ): Promise<PatternItem[]> {
   const data = await getJson<PatternItem[]>(
-    `${API_BASE}/api/patterns`,
+    `/api/patterns`,
     "Не удалось загрузить список выкроек",
     signal,
   );
-  return Array.isArray(data) ? data : [];
+
+  return data;
 }
 
 /** Получить детали конкретной выкройки – GET /api/patterns/:id */
 export async function fetchPatternById(
   id: number,
   signal: AbortSignal,
-): Promise<PatternDetail | null> {
-  const res = await fetch(`${API_BASE}/api/patterns/${id}`, { signal });
+): Promise<PatternDetails | null> {
+  const res = await fetch(`/api/patterns/${id}`, { signal });
   if (res.status === 404) return null;
   if (!res.ok) {
     throw new Error(`Не удалось загрузить выкройку #${id}: ${res.status}`);
   }
-  return (await res.json()) as PatternDetail;
+  return (await res.json()) as PatternDetails;
 }
 
 /* -------------------------------------------------------------------------- */

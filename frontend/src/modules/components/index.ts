@@ -1,4 +1,5 @@
 export { PageHeaderBar } from "./PageHeaderBar/PageHeaderBar";
+export { Notice } from "./Notice/Notice";
 // export { Header } from "./Header/Header";
 // export type { HeaderProps } from "./Header/Header";
 

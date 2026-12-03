@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Скелетон карточки выкройки (заглушка на время загрузки)
+   ========================================================================== */
+
+.pattern-card-skeleton {
+  background: #ffffff;
+  border: 1px solid var(--color-ivory);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pattern-card-skeleton__img {
+  aspect-ratio: 4 / 5;
+  background: linear-gradient(
+    90deg,
+    var(--bg-soft) 25%,
+    #faf6ef 50%,
+    var(--bg-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: patternSkeletonShimmer 1.5s infinite;
+}
+
+.pattern-card-skeleton__body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.pattern-card-skeleton__line {
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--bg-soft) 25%,
+    #faf6ef 50%,
+    var(--bg-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: patternSkeletonShimmer 1.5s infinite;
+}
+
+.pattern-card-skeleton__line--title {
+  width: 80%;
+  height: 20px;
+}
+
+.pattern-card-skeleton__line--subtitle {
+  width: 50%;
+  height: 14px;
+}
+
+.pattern-card-skeleton__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.pattern-card-skeleton__line--price {
+  width: 35%;
+  height: 24px;
+}
+
+.pattern-card-skeleton__line--btn {
+  width: 85px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+@keyframes patternSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Для тех, кто отключил анимации в системе: статичная заглушка */
+@media (prefers-reduced-motion: reduce) {
+  .pattern-card-skeleton__img,
+  .pattern-card-skeleton__line {
+    animation: none;
+  }
+}
