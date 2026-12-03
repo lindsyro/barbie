@@ -1,33 +1,39 @@
 /**
- * Категория кукол (DollCategory)
+ * Типы кукол и их категорий. Каждый тип соответствует ровно одному ответу API.
  */
+
+/** Категория кукол (GET /api/dolls → вложена в куклу) */
 export interface DollCategory {
   id: number;
   slug: string;
   name: string;
-  displayOrder: number;
-  dolls?: DollItem[];
 }
 
-/**
- * Элемент куклы со связанной категорией (DollItem)
- */
-export interface DollItem {
+/** Кукла без категории: так она приходит внутри категории */
+export interface Doll {
   id: number;
   fileName: string;
   nameEn: string;
   nameRu: string;
+  /** Рост, см */
   height: number;
-  measurementsFileName?: string | null;
+  measurementsFileName: string | null;
   categoryId: number;
+}
+
+/** Кукла со своей категорией (GET /api/dolls) */
+export interface DollItem extends Doll {
   category: DollCategory;
 }
 
-/**
- * Детальная информация о кукле с подходящими выкройками (для GET /api/dolls/:id)
- */
+/** Категория со списком кукол (GET /api/dolls/categories — для меню и каталога) */
+export interface DollCategoryWithDolls extends DollCategory {
+  dolls: Doll[];
+}
+
+/** Кукла с подходящими выкройками (GET /api/dolls/:id) */
 export interface DollPatternsItem extends DollItem {
-  patterns?: Array<{
+  patterns: Array<{
     id: number;
     title: string;
     price: number;
