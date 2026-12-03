@@ -32,7 +32,6 @@ export const Dolls = () => {
   return (
     <div className="page-container choose-doll-page">
       <PageHeaderBar
-        breadcrumb="Выбрать куклу"
         title="Выбрать куклу"
         search={{
           value: searchQuery,
