@@ -1,66 +1,71 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Notice, PageHeaderBar } from "@/modules/components/index.ts";
-import type { BreadcrumbItem } from "@/modules/components/PageHeaderBar/components/Breadcrumbs/Breadcrumbs.tsx";
 import type { PatternItem } from "@shared/types/patterns";
 import { usePatterns } from "@/api/patterns.ts";
 import { filterPatterns } from "./utils/filterPatterns.ts";
 import { PatternCard } from "./components/PatternCard/PatternCard";
 import { PatternCardSkeleton } from "./components/PatternCardSkeleton/PatternCardSkeleton";
+import { toDollSlug } from "@/utils/toDollSlag.ts";
+import { createCatalogBreadcrumbs } from "./utils/createCatalogBreadcrumbs.ts";
 import "./catalog.css";
 
 /** Страница не принимает пропсов: данные берутся из адреса и из React Query */
 export const Catalog = () => {
   const navigate = useNavigate();
 
-  // Раздел и кукла берутся из адреса: /catalog, /catalog/:slug, /catalog/:slug/:dollId
-  const { slug, dollId: dollIdParam } = useParams<{
+  // Раздел и кукла берутся из адреса: /catalog, /catalog/:slug, /catalog/:slug/:dollSlug
+  const { slug, dollSlug } = useParams<{
     slug?: string;
-    dollId?: string;
+    dollSlug?: string;
   }>();
-  const dollId =
-    dollIdParam !== undefined && Number.isInteger(Number(dollIdParam))
-      ? Number(dollIdParam)
-      : undefined;
 
   // Выкройки загружаются один раз и кэшируются: переключение разделов мгновенное
   const { data: patterns = [], isLoading, isError, refetch } = usePatterns();
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredPatterns = filterPatterns(patterns, {
-    activeCategory: slug,
-    activeDollId: dollId,
-    searchQuery,
-  });
+  const allDolls = useMemo(
+    () => patterns.flatMap((pattern) => pattern.dolls),
+    [patterns],
+  );
 
-  // Названия раздела и куклы берём из самих выкроек (в меню попадают
-  // только разделы и куклы, у которых есть выкройки, так что они найдутся)
-  const allDolls = patterns.flatMap((pattern) => pattern.dolls);
-  const doll =
-    dollId !== undefined ? allDolls.find((d) => d.id === dollId) : undefined;
-  const category = slug
-    ? allDolls.find((d) => d.category.slug === slug)?.category
-    : undefined;
+  const category = useMemo(
+    () =>
+      slug
+        ? allDolls.find((d) => d.category.slug === slug)?.category
+        : undefined,
+    [allDolls, slug],
+  );
+
+  const doll = useMemo(() => {
+    if (!dollSlug) return undefined;
+    const normalizedParam = dollSlug.toLowerCase();
+
+    return allDolls.find(
+      (d) =>
+        (!slug || d.category.slug === slug) &&
+        toDollSlug(d.nameEn) === normalizedParam,
+    );
+  }, [allDolls, slug, dollSlug]);
+
+  // Передаём найденный doll?.id в filterPatterns, чтобы не менять сигнатуру фильтра
+  const filteredPatterns = useMemo(
+    () =>
+      filterPatterns(patterns, {
+        activeCategory: slug,
+        activeDollId: doll?.id,
+        searchQuery,
+      }),
+    [patterns, slug, doll?.id, searchQuery],
+  );
 
   const baseTitle = doll?.nameRu ?? category?.name ?? "Каталог выкроек";
 
-  const breadcrumbItems: BreadcrumbItem[] = [{ label: "Главная", to: "/" }];
-  if (category || doll) {
-    breadcrumbItems.push({ label: "Каталог", to: "/catalog" });
-  }
-  if (doll && category) {
-    breadcrumbItems.push({
-      label: category.name,
-      to: `/catalog/${category.slug}`,
-    });
-  }
-
-  // const hasActiveFilters = Boolean(slug) || searchQuery.trim() !== "";
-
-  // const handleResetFilters = () => {
-  //   setSearchQuery("");
-  //   navigate("/catalog");
-  // };
+  const breadcrumbItems = createCatalogBreadcrumbs(
+    category?.name,
+    category?.slug,
+    doll?.nameRu,
+  );
 
   const handleOpenPattern = (pattern: PatternItem) => {
     navigate(`/patterns/${pattern.id}`);
@@ -69,7 +74,6 @@ export const Catalog = () => {
   return (
     <div className="page-container catalog-page">
       <PageHeaderBar
-        breadcrumb={doll?.nameRu ?? category?.name ?? "Каталог"}
         breadcrumbItems={breadcrumbItems}
         title={baseTitle}
         search={{
