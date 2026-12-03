@@ -1,11 +1,15 @@
 import type { FC } from "react";
 
-import { Breadcrumbs } from "./components/Breadcrumbs/Breadcrumbs";
-import type { BreadcrumbsProps } from "./components/Breadcrumbs/Breadcrumbs";
+import {
+  Breadcrumbs,
+  type BreadcrumbItem,
+} from "./components/Breadcrumbs/Breadcrumbs";
 import { PageHeader } from "./components/PageHeader/PageHeader";
 import { SearchInput } from "./components/SearchInput/SearchInput";
 
 import "./pageHeaderBar.css";
+
+const ROOT: BreadcrumbItem = { label: "Главная", to: "/" };
 
 export interface PageHeaderSearch {
   /** Значение строки поиска (состояние хранит родитель) */
@@ -16,7 +20,7 @@ export interface PageHeaderSearch {
 
 export interface PageHeaderBarProps {
   /** Цепочка перед текущей страницей; по умолчанию только «Главная» */
-  breadcrumbItems: BreadcrumbsProps["items"];
+  breadcrumbItems?: BreadcrumbItem[];
   /** Заголовок страницы */
   title: string;
   /** Если не передан, строка поиска не показывается */
@@ -28,11 +32,15 @@ export const PageHeaderBar: FC<PageHeaderBarProps> = ({
   title,
   search,
 }) => {
+  const items = breadcrumbItems
+    ? [ROOT, ...breadcrumbItems]
+    : [ROOT, { label: title }];
+
   return (
     <>
       {/* Верхняя строка: хлебные крошки слева, компактный поиск справа */}
       <div className="page-top-bar">
-        <Breadcrumbs items={breadcrumbItems} />
+        <Breadcrumbs items={items} />
         {search && (
           <SearchInput
             value={search.value}

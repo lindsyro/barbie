@@ -11,7 +11,7 @@ export interface BreadcrumbsProps {
   items: BreadcrumbItem[];
   className?: string;
 }
-
+// почему тут функция?
 export const Breadcrumbs = React.memo(function Breadcrumbs({
   items,
   className,
