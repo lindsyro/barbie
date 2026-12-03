@@ -15,10 +15,8 @@ export interface PageHeaderSearch {
 }
 
 export interface PageHeaderBarProps {
-  /** Текущая страница в хлебных крошках */
-  breadcrumb: string;
   /** Цепочка перед текущей страницей; по умолчанию только «Главная» */
-  breadcrumbItems?: BreadcrumbsProps["items"];
+  breadcrumbItems: BreadcrumbsProps["items"];
   /** Заголовок страницы */
   title: string;
   /** Если не передан, строка поиска не показывается */
@@ -26,7 +24,6 @@ export interface PageHeaderBarProps {
 }
 
 export const PageHeaderBar: FC<PageHeaderBarProps> = ({
-  breadcrumb,
   breadcrumbItems,
   title,
   search,
@@ -35,7 +32,7 @@ export const PageHeaderBar: FC<PageHeaderBarProps> = ({
     <>
       {/* Верхняя строка: хлебные крошки слева, компактный поиск справа */}
       <div className="page-top-bar">
-        <Breadcrumbs items={breadcrumbItems} current={breadcrumb} />
+        <Breadcrumbs items={breadcrumbItems} />
         {search && (
           <SearchInput
             value={search.value}

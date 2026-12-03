@@ -4,53 +4,47 @@ import "./breadcrumbs.css";
 
 export interface BreadcrumbItem {
   label: string;
-  to: string;
+  to?: string;
 }
 
 export interface BreadcrumbsProps {
-  items?: BreadcrumbItem[];
-  current?: string;
+  items: BreadcrumbItem[];
   className?: string;
 }
 
-const DEFAULT_ITEMS: BreadcrumbItem[] = [{ label: "Главная", to: "/" }];
-
 export const Breadcrumbs = React.memo(function Breadcrumbs({
-  items = DEFAULT_ITEMS,
-  current,
+  items,
   className,
 }: BreadcrumbsProps) {
+  if (items.length === 0) return null;
+
   return (
     <nav
       className={className ? `breadcrumbs ${className}` : "breadcrumbs"}
       aria-label="Хлебные крошки"
     >
       <ol className="breadcrumbs__list">
-        {items.map((item, index) => (
-          <React.Fragment key={`${item.to}-${index}`}>
-            {index > 0 && (
-              <span className="breadcrumbs__sep" aria-hidden="true">
-                /
-              </span>
-            )}
-            <Link to={item.to} className="breadcrumbs__link">
-              {item.label}
-            </Link>
-          </React.Fragment>
-        ))}
-        {current && (
-          <>
-            <span className="breadcrumbs__sep" aria-hidden="true">
-              /
-            </span>
-            <span className="breadcrumbs__current" aria-current="page">
-              {current}
-            </span>
-          </>
-        )}
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1;
+
+          return (
+            <li
+              key={`${item.to ?? item.label}-${index}`}
+              className="breadcrumbs__item"
+            >
+              {isLast || !item.to ? (
+                <span className="breadcrumbs__current" aria-current="page">
+                  {item.label}
+                </span>
+              ) : (
+                <Link to={item.to} className="breadcrumbs__link">
+                  {item.label}
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );
 });
-
-Breadcrumbs.displayName = "Breadcrumbs";
