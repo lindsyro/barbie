@@ -6,7 +6,7 @@ import { usePatterns } from "@/api/patterns.ts";
 import { filterPatterns } from "./utils/filterPatterns.ts";
 import { PatternCard } from "./components/PatternCard/PatternCard";
 import { PatternCardSkeleton } from "./components/PatternCardSkeleton/PatternCardSkeleton";
-import { toDollSlug } from "@/utils/toDollSlag.ts";
+import { toDollSlug } from "@/utils/toDollSlug.ts";
 import { createCatalogBreadcrumbs } from "./utils/createCatalogBreadcrumbs.ts";
 import "./catalog.css";
 
@@ -24,29 +24,27 @@ export const Catalog = () => {
   const { data: patterns = [], isLoading, isError, refetch } = usePatterns();
   const [searchQuery, setSearchQuery] = useState("");
 
-  const allDolls = useMemo(
-    () => patterns.flatMap((pattern) => pattern.dolls),
-    [patterns],
-  );
+  const { category, doll, isInvalidDoll } = useMemo(() => {
+    const dollsInPatterns = patterns.flatMap((pattern) => pattern.dolls);
 
-  const category = useMemo(
-    () =>
-      slug
-        ? allDolls.find((d) => d.category.slug === slug)?.category
-        : undefined,
-    [allDolls, slug],
-  );
+    const foundCategory = slug
+      ? dollsInPatterns.find((d) => d.category.slug === slug)?.category
+      : undefined;
 
-  const doll = useMemo(() => {
-    if (!dollSlug) return undefined;
-    const normalizedParam = dollSlug.toLowerCase();
+    const foundDoll = dollSlug
+      ? dollsInPatterns.find(
+          (d) =>
+            (!slug || d.category.slug === slug) &&
+            toDollSlug(d.nameEn) === dollSlug.toLowerCase(),
+        )
+      : undefined;
 
-    return allDolls.find(
-      (d) =>
-        (!slug || d.category.slug === slug) &&
-        toDollSlug(d.nameEn) === normalizedParam,
-    );
-  }, [allDolls, slug, dollSlug]);
+    return {
+      category: foundCategory,
+      doll: foundDoll,
+      isInvalidDoll: Boolean(dollSlug) && !foundDoll,
+    };
+  }, [patterns, slug, dollSlug]);
 
   // Передаём найденный doll?.id в filterPatterns, чтобы не менять сигнатуру фильтра
   const filteredPatterns = useMemo(
@@ -98,6 +96,17 @@ export const Catalog = () => {
           variant="error"
           message="Не удалось загрузить выкройки. Проверьте соединение."
           action={{ label: "Повторить", onClick: () => refetch() }}
+        />
+      ) : isInvalidDoll ? (
+        <Notice
+          message={"Выкроек для этой куклы еще нет"}
+          action={{
+            label: "Назад к куклам",
+            onClick: () => {
+              setSearchQuery("");
+              navigate("/dolls"); // хардкорд
+            },
+          }}
         />
       ) : filteredPatterns.length === 0 ? (
         <Notice
