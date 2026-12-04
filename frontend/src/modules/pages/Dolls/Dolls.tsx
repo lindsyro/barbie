@@ -1,11 +1,13 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router";
-import { PageHeaderBar } from "@/modules/components/index.ts";
+import { Notice, PageHeaderBar } from "@/modules/components/index.ts";
 import { DollCard, DollMeasurementsModal } from "./components/index.ts";
 
 import { useDolls } from "@/api/dolls.ts";
 import type { DollItem } from "@shared/types/dolls.d.ts";
-import { searchDolls } from "./searchDolls.ts";
+import { searchDolls } from "./utils/searchDolls.ts";
+import { getCatalogDollPath } from "./utils/getCatalogDollPath.ts";
+
 import "./dolls.css";
 import "../pages.css";
 
@@ -21,7 +23,7 @@ export const Dolls = () => {
   }, [dolls, searchQuery]);
 
   const handleSelectDollPatterns = useCallback(
-    (_doll: DollItem) => navigate("/"),
+    (doll: DollItem) => navigate(getCatalogDollPath(doll)),
     [navigate],
   );
 
@@ -45,20 +47,15 @@ export const Dolls = () => {
           <p className="dolls-empty__desc">Загрузка кукол из базы данных...</p>
         </div>
       ) : isError ? (
-        <div className="dolls-empty">
-          <h3 className="dolls-empty__title">Не удалось загрузить кукол</h3>
-          <p className="dolls-empty__desc">
-            Проверьте соединение и попробуйте обновить страницу.
-          </p>
-        </div>
+        <Notice
+          message={
+            "Не удалось загрузить кукол. Проверьте соединение и попробуйте обновить страницу."
+          }
+        />
       ) : filteredDolls.length === 0 ? (
-        <div className="dolls-empty">
-          <h3 className="dolls-empty__title">Куклы не найдены</h3>
-          <p className="dolls-empty__desc">
-            По запросу «{searchQuery}» ничего не найдено. Попробуйте изменить
-            параметры поиска или сбросить фильтры.
-          </p>
-        </div>
+        <Notice
+          message={`По запросу «${searchQuery.trim()}» ничего не найдено.`}
+        />
       ) : (
         <div className="dolls-grid">
           {filteredDolls.map((doll) => (
