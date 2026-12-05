@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
-import { HeartIcon } from "@/modules/components/icons/index.ts";
-import { useIsInWishlist, useToggleWishlist } from "@/api/patternLists.ts";
+import { HeartIcon } from "@/modules/components/icons";
+import { useIsInWishlist, useToggleWishlist } from "@/api/patternLists";
 
 interface WishlistButtonProps {
   patternId: number;
@@ -10,23 +10,32 @@ interface WishlistButtonProps {
 /** Кнопка-сердечко: сама знает, в избранном ли выкройка, и переключает это состояние */
 export const WishlistButton = ({ patternId, title }: WishlistButtonProps) => {
   const isLiked = useIsInWishlist(patternId);
-  const toggleWishlist = useToggleWishlist();
+  const { mutate: toggleWishlist, isPending } = useToggleWishlist();
 
-  const handleClick = (e: MouseEvent) => {
-    // Кнопка лежит внутри блока изображения, по клику на который открывается окно
+  const cleanTitle = title.trim() || "выкройку";
+
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    if (isPending) return;
     toggleWishlist(patternId);
   };
 
   return (
     <button
       type="button"
-      className={`catalog-card__wishlist-btn ${isLiked ? "catalog-card__wishlist-btn--active" : ""}`}
+      disabled={isPending}
+      className={[
+        "catalog-card__wishlist-btn",
+        isLiked ? "catalog-card__wishlist-btn--active" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       onClick={handleClick}
+      aria-pressed={isLiked}
       aria-label={
         isLiked
-          ? `Удалить ${title} из избранного`
-          : `Добавить ${title} в избранное`
+          ? `Удалить «${cleanTitle}» из избранного`
+          : `Добавить «${cleanTitle}» в избранное`
       }
     >
       <HeartIcon size={18} filled={isLiked} />

@@ -1,3 +1,5 @@
+import { getOrCreateGuestId } from "@/utils/getOrCreateGuestId";
+
 /* -------------------------------------------------------------------------- */
 /* URL API                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -8,14 +10,32 @@ export const API_BASE =
     : "");
 
 /**
- * Заголовки, по которым сервер понимает, чья это корзина: пользователя (токен сессии)
- * или гостя (contextId). Это ЕДИНСТВЕННОЕ место, которое нужно подогнать под ваш проект.
- *
- * Пример: { Authorization: `Bearer ${token}`, "X-Context-Id": guestId }
- * Если сессия хранится в cookie, вернуть {} и добавить `credentials: "include"` в fetch ниже.
+ * Получает токен авторизации пользователя, если он сохранён.
+ * Подставьте свой источник токена (localStorage, store, cookie и т.д.).
  */
+function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem("auth_token");
+}
+
+/**
+ * Заголовки, по которым сервер определяет пользователя или гостевую сессию.
+ */
+
 function identityHeaders(): Record<string, string> {
-  return {};
+  const headers: Record<string, string> = {};
+
+  const guestId = getOrCreateGuestId();
+  if (guestId) {
+    headers["x-guest-id"] = guestId;
+  }
+
+  const token = getAuthToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -56,12 +76,12 @@ export async function getJsonOrNull<T>(
 }
 
 /** Запрос, меняющий данные (POST/PUT/PATCH/DELETE). Тело ответа не читается. */
-export async function sendJson(
+export async function sendJson<T = unknown>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   errorMessage: string,
   body?: unknown,
-): Promise<void> {
+): Promise<T> {
   const headers: Record<string, string> = { ...identityHeaders() };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -75,4 +95,7 @@ export async function sendJson(
   if (!res.ok) {
     throw new Error(`${errorMessage}: ${res.status}`);
   }
+
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }

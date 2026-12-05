@@ -1,16 +1,3 @@
-/**
- * Корзина и избранное: API-клиент и React Query хуки.
- *
- * Обе сущности устроены одинаково (список id выкроек пользователя или гостя),
- * поэтому хуки создаются одной фабрикой.
- *
- * Контракт сервера:
- *   GET    /api/cart            → number[]            (id выкроек в корзине)
- *   POST   /api/cart            ← { patternId }       (добавить)
- *   DELETE /api/cart/:patternId                       (убрать)
- *   то же для /api/wishlist
- */
-
 import {
   queryOptions,
   useMutation,
@@ -23,6 +10,12 @@ interface Labels {
   load: string;
   add: string;
   remove: string;
+}
+
+interface ToggleWishlistResponse {
+  message?: string;
+  inWishlist?: boolean;
+  wishlist?: number[];
 }
 
 function createIdList(resource: "cart" | "wishlist", labels: Labels) {
@@ -48,7 +41,7 @@ function createIdList(resource: "cart" | "wishlist", labels: Labels) {
   function useHas(patternId: number): boolean {
     const { data } = useQuery({
       ...listQueryOptions(),
-      select: (ids) => ids.includes(patternId),
+      select: (ids) => (Array.isArray(ids) ? ids.includes(patternId) : false),
     });
     return data === true;
   }
@@ -67,13 +60,14 @@ function createIdList(resource: "cart" | "wishlist", labels: Labels) {
         await queryClient.cancelQueries({ queryKey: keys.all });
         const previous = queryClient.getQueryData<number[]>(keys.all);
 
-        queryClient.setQueryData<number[]>(keys.all, (old = []) =>
-          mode === "add"
-            ? old.includes(patternId)
-              ? old
-              : [...old, patternId]
-            : old.filter((id) => id !== patternId),
-        );
+        queryClient.setQueryData<number[]>(keys.all, (old = []) => {
+          const base = Array.isArray(old) ? old : [];
+          return mode === "add"
+            ? base.includes(patternId)
+              ? base
+              : [...base, patternId]
+            : base.filter((id) => id !== patternId);
+        });
 
         return { previous };
       },
@@ -84,7 +78,6 @@ function createIdList(resource: "cart" | "wishlist", labels: Labels) {
         }
       },
 
-      // В любом случае сверяемся с сервером
       onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
     });
   }
@@ -92,19 +85,7 @@ function createIdList(resource: "cart" | "wishlist", labels: Labels) {
   const useAdd = () => useMutate("add");
   const useRemove = () => useMutate("remove");
 
-  /** Возвращает функцию: добавить, если выкройки нет в списке, иначе убрать */
-  function useToggle() {
-    const queryClient = useQueryClient();
-    const add = useAdd();
-    const remove = useRemove();
-
-    return (patternId: number) => {
-      const ids = queryClient.getQueryData<number[]>(keys.all) ?? [];
-      (ids.includes(patternId) ? remove : add).mutate(patternId);
-    };
-  }
-
-  return { keys, useIds, useHas, useAdd, useRemove, useToggle };
+  return { keys, listQueryOptions, useIds, useHas, useAdd, useRemove };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -124,7 +105,7 @@ export const useAddToCart = cart.useAdd;
 export const useRemoveFromCart = cart.useRemove;
 
 /* -------------------------------------------------------------------------- */
-/* Избранное                                                                  */
+/* Избранное (/api/wishlist/toggle)                                           */
 /* -------------------------------------------------------------------------- */
 
 const wishlist = createIdList("wishlist", {
@@ -136,4 +117,46 @@ const wishlist = createIdList("wishlist", {
 export const wishlistKeys = wishlist.keys;
 export const useWishlistIds = wishlist.useIds;
 export const useIsInWishlist = wishlist.useHas;
-export const useToggleWishlist = wishlist.useToggle;
+
+export function useToggleWishlist() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (patternId: number) =>
+      sendJson<ToggleWishlistResponse>(
+        "POST",
+        "/api/wishlist/toggle",
+        "Ошибка обновления избранного",
+        { patternId },
+      ),
+
+    onMutate: async (patternId) => {
+      await queryClient.cancelQueries({ queryKey: wishlistKeys.all });
+      const previous = queryClient.getQueryData<number[]>(wishlistKeys.all);
+
+      queryClient.setQueryData<number[]>(wishlistKeys.all, (old = []) => {
+        const current = Array.isArray(old) ? old : [];
+        return current.includes(patternId)
+          ? current.filter((id) => id !== patternId)
+          : [...current, patternId];
+      });
+
+      return { previous };
+    },
+
+    onSuccess: (data) => {
+      if (Array.isArray(data?.wishlist)) {
+        queryClient.setQueryData<number[]>(wishlistKeys.all, data.wishlist);
+      }
+    },
+
+    onError: (_error, _patternId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(wishlistKeys.all, context.previous);
+      }
+    },
+
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: wishlistKeys.all }),
+  });
+}

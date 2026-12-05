@@ -19,14 +19,19 @@ function formatWishlist(items: WishlistItemBasic[]) {
   };
 }
 
-async function getUserWishlist(contextId: string, userId?: string) {
-  const items = await prisma.wishlistItem.findMany({
-    where: userId
-      ? { OR: [{ userId }, { contextId: userId }] }
-      : { contextId },
-    orderBy: { addedAt: "desc" },
+async function getUserWishlist(contextId: string, userId?: string): Promise<number[]> {
+  const rows = await prisma.wishlistItem.findMany({
+    where: {
+      OR: [
+        { contextId },
+        ...(userId ? [{ userId }] : []),
+      ],
+    },
+    select: { patternId: true },
+    orderBy: { id: "desc" },
   });
-  return formatWishlist(items);
+
+  return rows.map((row) => row.patternId);
 }
 
 /**
@@ -37,7 +42,7 @@ router.get("/", async (req, res, next) => {
   try {
     const contextId = getContextId(req);
     if (!contextId) {
-      return res.json({ total: 0, items: [] });
+      return res.json({items: []});
     }
 
     const wishlist = await getUserWishlist(contextId, req.user?.id);
@@ -114,7 +119,7 @@ router.delete("/:patternId", async (req, res, next) => {
   try {
     const contextId = getContextId(req);
     if (!contextId) {
-      return res.json({ total: 0, items: [] });
+      return res.json({items: []});
     }
 
     const patternId = Number(req.params.patternId);

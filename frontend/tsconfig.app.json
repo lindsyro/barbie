@@ -29,5 +29,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "../shared", "../../srcOLD/CatalogOld.tsx", "../../srcOLD/pages/old", "../../srcOLD/components/PagePlaceholder", "../../srcOLD/components/WishlistGuestBanner", "../../srcOLD/components/PatternModal"]
+  "include": ["src", "../shared"]
 }
