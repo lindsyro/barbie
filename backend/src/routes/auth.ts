@@ -1,8 +1,10 @@
+// backend/src/routes/auth.ts
 import { Router } from "express";
 import crypto from "node:crypto";
 import prisma from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 import { createSession, hashToken } from "../utils/token.js";
+import { mergeGuestData } from "../utils/guest.js";
 
 const router = Router();
 
@@ -10,16 +12,12 @@ function hashPassword(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString("hex");
 }
 
-function verifyPassword(
-  password: string,
-  salt: string,
-  originalHash: string,
-): boolean {
-  const hash = hashPassword(password, salt);
-  return crypto.timingSafeEqual(
-    Buffer.from(hash, "hex"),
-    Buffer.from(originalHash, "hex"),
-  );
+function verifyPassword(password: string, salt: string, originalHash: string): boolean {
+  const a = Buffer.from(hashPassword(password, salt), "hex");
+  const b = Buffer.from(originalHash, "hex");
+  // timingSafeEqual бросает исключение при разной длине буферов
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 /**
@@ -31,22 +29,14 @@ router.post("/register", async (req, res, next) => {
     const { name, email, password } = req.body || {};
 
     const trimmedName = typeof name === "string" ? name.trim() : "";
-    const trimmedEmail =
-      typeof email === "string" ? email.trim().toLowerCase() : "";
+    const trimmedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
     if (!trimmedName) {
-      return res
-        .status(400)
-        .json({ error: "ValidationError", message: "Укажите ваше имя" });
+      return res.status(400).json({ error: "ValidationError", message: "Укажите ваше имя" });
     }
 
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      return res
-        .status(400)
-        .json({
-          error: "ValidationError",
-          message: "Введите корректный адрес электронной почты",
-        });
+      return res.status(400).json({ error: "ValidationError", message: "Введите корректный адрес электронной почты" });
     }
 
     if (!password || typeof password !== "string" || password.length < 6) {
@@ -79,8 +69,8 @@ router.post("/register", async (req, res, next) => {
       },
     });
 
-    // Создаем сессионный токен
     const token = await createSession(newUser.id);
+    await mergeGuestData(newUser.id, req.headers["x-guest-id"]);
 
     return res.status(201).json({
       message: "Регистрация прошла успешно",
@@ -105,10 +95,9 @@ router.post("/login", async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
 
-    const trimmedEmail =
-      typeof email === "string" ? email.trim().toLowerCase() : "";
+    const trimmedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-    if (!trimmedEmail || !password) {
+    if (!trimmedEmail || !password || typeof password !== "string") {
       return res.status(400).json({
         error: "ValidationError",
         message: "Укажите email и пароль",
@@ -126,8 +115,8 @@ router.post("/login", async (req, res, next) => {
       });
     }
 
-    // Создаем новую сессию
     const token = await createSession(user.id);
+    await mergeGuestData(user.id, req.headers["x-guest-id"]);
 
     return res.json({
       message: "Успешная авторизация",
@@ -156,7 +145,7 @@ router.get("/me", requireAuth, async (req, res) => {
 
 /**
  * POST /api/auth/logout
- * Завершение сессии (удаление токена)
+ * Завершение сессии (удаление по хешу токена)
  */
 router.post("/logout", requireAuth, async (req, res, next) => {
   try {

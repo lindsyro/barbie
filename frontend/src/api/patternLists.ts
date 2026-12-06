@@ -5,6 +5,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { getJson, sendJson } from "./http.ts";
+import { useMemo } from "react";
+import type { PatternItem } from "@shared/types/patterns.d.ts";
+import { usePatterns } from "./patterns.ts";
 
 interface Labels {
   load: string;
@@ -18,6 +21,16 @@ interface ToggleWishlistResponse {
   wishlist?: number[];
 }
 
+/**
+ * Приводит ответ сервера к списку id.
+ * /api/wishlist отдаёт number[], /api/cart отдаёт { itemsCount, items: [{ patternId }] }.
+ */
+function normalizeIds(data: unknown): number[] {
+  if (Array.isArray(data)) return data as number[];
+  const items = (data as { items?: { patternId: number }[] } | null)?.items;
+  return Array.isArray(items) ? items.map((i) => i.patternId) : [];
+}
+
 function createIdList(resource: "cart" | "wishlist", labels: Labels) {
   const path = `/api/${resource}`;
   const keys = { all: [resource] as const };
@@ -25,7 +38,8 @@ function createIdList(resource: "cart" | "wishlist", labels: Labels) {
   const listQueryOptions = () =>
     queryOptions({
       queryKey: keys.all,
-      queryFn: ({ signal }) => getJson<number[]>(path, labels.load, signal),
+      queryFn: async ({ signal }) =>
+        normalizeIds(await getJson<unknown>(path, labels.load, signal)),
       staleTime: 60 * 1000,
     });
 
@@ -159,4 +173,47 @@ export function useToggleWishlist() {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: wishlistKeys.all }),
   });
+}
+
+/** Все объекты выкроек из избранного в порядке ID из /api/wishlist */
+export function useWishlistPatterns() {
+  const {
+    data: patterns = [],
+    isLoading: isPatternsLoading,
+    isError: isPatternsError,
+    error: patternsError,
+  } = usePatterns();
+
+  const {
+    data: wishlistIds = [],
+    isLoading: isIdsLoading,
+    isError: isIdsError,
+    error: idsError,
+  } = useWishlistIds();
+
+  const items = useMemo<PatternItem[]>(() => {
+    if (
+      !Array.isArray(patterns) ||
+      !Array.isArray(wishlistIds) ||
+      wishlistIds.length === 0
+    ) {
+      return [];
+    }
+
+    const byId = new Map<number, PatternItem>();
+    for (const pattern of patterns) {
+      byId.set(pattern.id, pattern);
+    }
+
+    return wishlistIds
+      .map((id) => byId.get(id))
+      .filter((pattern): pattern is PatternItem => Boolean(pattern));
+  }, [patterns, wishlistIds]);
+
+  return {
+    items,
+    isLoading: isPatternsLoading || isIdsLoading,
+    isError: isPatternsError || isIdsError,
+    error: patternsError ?? idsError ?? null,
+  };
 }

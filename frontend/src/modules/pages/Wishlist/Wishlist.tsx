@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { useWishlistPatterns } from "@/api/patternLists";
-import { Notice, PageHeaderBar, PatternCard } from "@/modules/components/index.ts";
+import { useCurrentUser } from "@/api/auth";
+import {
+  Notice,
+  PageHeaderBar,
+  PatternCard,
+} from "@/modules/components/index.ts";
 import { PatternCardSkeleton } from "../../components/PatternCardSkeleton/PatternCardSkeleton";
 import type { PatternItem } from "@shared/types/patterns";
 import { WishlistGuestBanner } from "./components/WishlistGuestBanner";
@@ -8,15 +13,20 @@ import { useNavigate } from "react-router";
 import { filterPatterns } from "../Catalog/utils/filterPatterns";
 
 import "./wishlist.css";
+import { useAuthModalStore } from "@/store/authModalStore";
 
 export const Wishlist: React.FC = React.memo(() => {
   const { items, isLoading, isError } = useWishlistPatterns();
+  const { data: user, isLoading: isUserLoading } = useCurrentUser();
   const [searchQuery, setSearchQuery] = useState("");
+  const openLogin = useAuthModalStore((s) => s.openLogin);
+  const navigate = useNavigate();
+
+  const isLoggedIn = Boolean(user);
+
   function handleOpenPattern(): void {
     console.log("open pattern");
   }
-  const isLoggedIn = false;
-  const navigate = useNavigate();
 
   const filteredItems = useMemo(
     () =>
@@ -38,10 +48,8 @@ export const Wishlist: React.FC = React.memo(() => {
         }}
       />
 
-      {!isLoggedIn ? (
-        <WishlistGuestBanner onOpenLogin={() => navigate("/dolls")} /> // добавить открытие модалки
-      ) : (
-        ""
+      {!isUserLoading && !isLoggedIn && (
+        <WishlistGuestBanner onOpenLogin={() => openLogin()} />
       )}
 
       {isLoading ? (

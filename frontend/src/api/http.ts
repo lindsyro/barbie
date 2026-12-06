@@ -2,6 +2,7 @@ import { getOrCreateGuestId } from "@/utils/getOrCreateGuestId";
 
 /* -------------------------------------------------------------------------- */
 /* URL API                                                                   */
+/* VITE_API_URL задаётся БЕЗ "/api", например http://localhost:3001           */
 /* -------------------------------------------------------------------------- */
 export const API_BASE =
   import.meta.env.VITE_API_URL ||
@@ -10,18 +11,20 @@ export const API_BASE =
     : "");
 
 /**
- * Получает токен авторизации пользователя, если он сохранён.
- * Подставьте свой источник токена (localStorage, store, cookie и т.д.).
+ * Токен авторизации. Хранится в localStorage («Запомнить меня»)
+ * или в sessionStorage (только на время вкладки).
  */
 function getAuthToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem("auth_token");
+  return (
+    window.localStorage.getItem("auth_token") ??
+    window.sessionStorage.getItem("auth_token")
+  );
 }
 
 /**
  * Заголовки, по которым сервер определяет пользователя или гостевую сессию.
  */
-
 function identityHeaders(): Record<string, string> {
   const headers: Record<string, string> = {};
 
@@ -75,7 +78,7 @@ export async function getJsonOrNull<T>(
   return res.json() as Promise<T>;
 }
 
-/** Запрос, меняющий данные (POST/PUT/PATCH/DELETE). Тело ответа не читается. */
+/** Запрос, меняющий данные (POST/PUT/PATCH/DELETE). */
 export async function sendJson<T = unknown>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,

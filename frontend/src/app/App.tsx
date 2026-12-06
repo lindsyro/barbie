@@ -11,13 +11,8 @@ import "./App.css";
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ReactQueryDevtools initialIsOpen={false} />
       <RouterProvider router={router} />
+      <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
-    // <AppProviders>
-    //   <Layout>
-    //     <AppRouter />
-    //   </Layout>
-    // </AppProviders>
   );
 }
