@@ -48,7 +48,7 @@ export const Wishlist: React.FC = React.memo(() => {
         }}
       />
 
-      {!isUserLoading && !isLoggedIn && (
+      {!isUserLoading && !isLoggedIn && items.length !== 0 && (
         <WishlistGuestBanner onOpenLogin={() => openLogin()} />
       )}
 
@@ -72,7 +72,7 @@ export const Wishlist: React.FC = React.memo(() => {
           <Notice
             message="Список избранного пуст"
             action={{
-              label: "Назад к выкройкам",
+              label: "В каталог",
               onClick: () => navigate("/catalog"),
             }}
           />
