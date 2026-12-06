@@ -1,14 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { useWishlistPatterns } from "@/api/patternLists";
-
-import "./wishlist.css";
-import { Notice, PageHeaderBar } from "@/modules/components/index.ts";
-import { PatternCardSkeleton } from "../Catalog/components/PatternCardSkeleton/PatternCardSkeleton";
-import { PatternCard } from "../Catalog/components/PatternCard/PatternCard";
+import { Notice, PageHeaderBar, PatternCard } from "@/modules/components/index.ts";
+import { PatternCardSkeleton } from "../../components/PatternCardSkeleton/PatternCardSkeleton";
 import type { PatternItem } from "@shared/types/patterns";
 import { WishlistGuestBanner } from "./components/WishlistGuestBanner";
 import { useNavigate } from "react-router";
 import { filterPatterns } from "../Catalog/utils/filterPatterns";
+
+import "./wishlist.css";
 
 export const Wishlist: React.FC = React.memo(() => {
   const { items, isLoading, isError } = useWishlistPatterns();

@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Notice, PageHeaderBar } from "@/modules/components/index.ts";
+import {
+  Notice,
+  PageHeaderBar,
+  PatternCard,
+  PatternCardSkeleton,
+} from "@/modules/components/index.ts";
 import type { PatternItem } from "@shared/types/patterns";
 import { usePatterns } from "@/api/patterns.ts";
 import { filterPatterns } from "./utils/filterPatterns.ts";
-import { PatternCard } from "./components/PatternCard/PatternCard";
-import { PatternCardSkeleton } from "./components/PatternCardSkeleton/PatternCardSkeleton";
 import { toDollSlug } from "@/utils/toDollSlug.ts";
 import { createCatalogBreadcrumbs } from "./utils/createCatalogBreadcrumbs.ts";
 import "./catalog.css";

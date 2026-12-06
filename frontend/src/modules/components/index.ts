@@ -1,5 +1,8 @@
 export { PageHeaderBar } from "./PageHeaderBar/PageHeaderBar";
 export { Notice } from "./Notice/Notice";
+export { PatternCard } from "./PatternCard/PatternCard";
+export { PatternCardSkeleton } from "./PatternCardSkeleton/PatternCardSkeleton";
+
 // export { Header } from "./Header/Header";
 // export type { HeaderProps } from "./Header/Header";
 
@@ -31,7 +34,6 @@ export { Notice } from "./Notice/Notice";
 // export { SearchInput } from "./SearchInput/SearchInput";
 // export type { SearchInputProps } from "./SearchInput/SearchInput";
 
-// export { PatternCard } from "./PatternCard/index.ts";
 // export type { PatternCardProps } from "./PatternCard/index.ts";
 
 // export { PurchasedCard } from "./PurchasedCard/index.ts";

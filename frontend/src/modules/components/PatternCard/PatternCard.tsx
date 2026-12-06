@@ -1,6 +1,6 @@
 import { ImageIcon } from "@/modules/components/icons/index.ts";
 import type { PatternItem } from "@shared/types/patterns";
-import { getPatternImages } from "../../utils/patternImages.ts";
+import { getPatternImages } from "./utils/patternImages.ts";
 import { WishlistButton } from "./WishlistButton.tsx";
 import { CartButton } from "./CartButton.tsx";
 import "./patternCard.css";
