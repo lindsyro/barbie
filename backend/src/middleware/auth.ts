@@ -1,3 +1,4 @@
+// backend/src/middleware/auth.ts
 import type { Request, Response, NextFunction } from "express";
 import prisma from "../db.js";
 import { hashToken } from "../utils/token.js";
@@ -28,7 +29,7 @@ export async function authenticate(
 
       if (session) {
         if (session.expiresAt <= new Date()) {
-          // сессия истекла — удаляем и считаем пользователя гостем
+          // Сессия истекла: удаляем и считаем пользователя гостем
           await prisma.session.deleteMany({ where: { id: session.id } });
         } else if (session.user) {
           req.user = {
@@ -67,8 +68,8 @@ export function requireAuth(
 }
 
 /**
- * Вспомогательная функция для получения идентификатора пользователя
- * (для авторизованных — user.id, для гостей — x-guest-id или "guest")
+ * Вспомогательная функция для получения идентификатора владельца данных
+ * (для авторизованных — user.id, для гостей — "guest-<x-guest-id>")
  */
 export function getContextId(req: Request): string | null {
   if (req.user?.id) {
