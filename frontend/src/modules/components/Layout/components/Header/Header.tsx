@@ -1,15 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { HeaderAuth } from "./components/HeaderAuth";
 import { HeaderWishlist } from "./components/HeaderWishlist";
 import { HeaderCart } from "./components/HeaderCart";
 import { MenuIcon } from "@/modules/components/icons";
+import { Menu } from "./components/Menu/Menu.tsx";
 
 import "./header.css";
 
 const BASE = import.meta.env.BASE_URL;
 
 export const Header: React.FC = () => {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   return (
     <>
       <div className="header__logo-block">
@@ -18,8 +20,9 @@ export const Header: React.FC = () => {
           <button
             type="button"
             className="header__burger-btn"
-            onClick={() => console.log("handleOpenMobileMenu")}
+            onClick={() => setIsMobileMenuOpen(true)}
             aria-label="Открыть главное меню"
+            aria-expanded={isMobileMenuOpen}
           >
             <MenuIcon size={24} />
           </button>
@@ -44,6 +47,19 @@ export const Header: React.FC = () => {
             <HeaderCart />
           </div>
         </div>
+        {/* 3. Меню навигации под блоком логотипа */}
+        <div className="header__nav-row">
+          <div className="header__container header__nav-row-inner">
+            <Menu />
+          </div>
+        </div>
+
+        {/* Мобильное выпадающее меню (Drawer) */}
+        <Menu
+          variant="drawer"
+          isOpen={isMobileMenuOpen}
+          onClose={() => setIsMobileMenuOpen(false)}
+        />
       </div>
     </>
   );

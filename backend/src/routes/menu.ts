@@ -6,7 +6,8 @@ const router = Router();
 
 /**
  * GET /api/menu
- * Возвращает готовое дерево меню для шапки сайта (включая вложенные категории кукол для каталога)
+ * Пункты основного меню из базы (плоский список). Подменю каталога
+ * (категории и куклы) собирает фронтенд из выкроек, которые у него уже есть.
  * Query: ?all=true — возвращает плоские записи меню для админ-панели
  */
 router.get("/", async (req, res, next) => {
@@ -25,75 +26,15 @@ router.get("/", async (req, res, next) => {
       });
     }
 
-    // Загружаем категории и кукол для мега-меню (только тех, у кого есть выкройки)
-    const categories = await prisma.dollCategory.findMany({
-      where: {
-        dolls: {
-          some: {
-            patterns: { some: {} },
-          },
-        },
-      },
-      include: {
-        dolls: {
-          where: {
-            patterns: { some: {} },
-          },
-          orderBy: { id: "asc" },
-        },
-      },
-      orderBy: { displayOrder: "asc" },
-    });
+    const menu: MenuItem[] = items.map((item) => ({
+      id: String(item.id),
+      label: item.title,
+      href: item.url,
+      target: item.target,
+      isDynamic: item.isDynamic,
+    }));
 
-    const allPatternsItem: MenuItem = {
-      id: "all-patterns",
-      label: "Все выкройки каталога",
-      href: "#catalog",
-    };
-
-    const categoryItems: MenuItem[] = categories.map((cat) => {
-      const dolls = cat.dolls || [];
-      const allInCatItem: MenuItem = {
-        id: `${cat.slug}-all`,
-        label: "Все выкройки раздела",
-        href: `#${cat.slug}`,
-      };
-
-      const dollItems: MenuItem[] = dolls.map((doll) => ({
-        id: `doll-${doll.id}`,
-        label: doll.nameRu || doll.nameEn,
-        href: `#${cat.slug}?doll=${doll.id}`,
-        description:
-          doll.nameEn && doll.nameEn !== doll.nameRu ? doll.nameEn : undefined,
-      }));
-
-      return {
-        id: cat.slug || `category-${cat.id}`,
-        label: cat.name,
-        href: `#${cat.slug}`,
-        children: [allInCatItem, ...dollItems],
-      };
-    });
-
-    const catalogChildren = [allPatternsItem, ...categoryItems];
-
-    const menuTree: MenuItem[] = items.map((item) => {
-      const menuItem: MenuItem = {
-        id: String(item.id),
-        label: item.title,
-        href: item.url,
-        target: item.target,
-        isDynamic: item.isDynamic,
-      };
-
-      if (item.isDynamic || item.url === "#catalog") {
-        menuItem.children = catalogChildren;
-      }
-
-      return menuItem;
-    });
-
-    return res.json(menuTree);
+    return res.json(menu);
   } catch (err) {
     next(err);
   }
@@ -148,14 +89,18 @@ router.put("/reorder", async (req, res, next) => {
   try {
     const { items } = req.body;
     if (!Array.isArray(items)) {
-      return res.status(400).json({ error: "Поле items должно быть массивом { id, displayOrder }" });
+      return res
+        .status(400)
+        .json({
+          error: "Поле items должно быть массивом { id, displayOrder }",
+        });
     }
 
     const updates = items.map((item: { id: number; displayOrder: number }) =>
       prisma.menuItem.update({
         where: { id: Number(item.id) },
         data: { displayOrder: Number(item.displayOrder) },
-      })
+      }),
     );
 
     await prisma.$transaction(updates);

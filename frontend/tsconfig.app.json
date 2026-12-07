@@ -29,5 +29,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "../shared", "../../srcOLD/components/oldHeader.tsx", "../../srcOLD/components/OLDCart.tsx"]
+  "include": ["src", "../shared"]
 }
