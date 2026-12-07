@@ -1,11 +1,11 @@
-import type { MouseEvent } from "react";
 import React from "react";
+import type { MouseEvent } from "react";
 import { HeartIcon } from "@/modules/components/icons";
 import { useWishlistIds } from "@/api/patternLists";
 import { useNavigate } from "react-router";
 
 /** Кнопка избранного в шапке: сама знает количество сохранённых выкроек */
-export const HeaderWishlistButton: React.FC = () => {
+export const HeaderWishlist: React.FC = () => {
   const navigate = useNavigate();
   const { data: ids = [] } = useWishlistIds();
   const wishlistCount = Array.isArray(ids) ? ids.length : 0;

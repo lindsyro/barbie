@@ -175,8 +175,19 @@ export function useToggleWishlist() {
   });
 }
 
-/** Все объекты выкроек из избранного в порядке ID из /api/wishlist */
-export function useWishlistPatterns() {
+/* -------------------------------------------------------------------------- */
+/* Выкройки по списку id (общая часть для избранного и корзины)               */
+/* -------------------------------------------------------------------------- */
+
+interface IdsQuery {
+  data: number[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  error: unknown;
+}
+
+/** Склеивает список id с каталогом выкроек, сохраняя порядок id */
+function usePatternsByIds(idsQuery: IdsQuery) {
   const {
     data: patterns = [],
     isLoading: isPatternsLoading,
@@ -185,18 +196,14 @@ export function useWishlistPatterns() {
   } = usePatterns();
 
   const {
-    data: wishlistIds = [],
+    data: ids = [],
     isLoading: isIdsLoading,
     isError: isIdsError,
     error: idsError,
-  } = useWishlistIds();
+  } = idsQuery;
 
   const items = useMemo<PatternItem[]>(() => {
-    if (
-      !Array.isArray(patterns) ||
-      !Array.isArray(wishlistIds) ||
-      wishlistIds.length === 0
-    ) {
+    if (!Array.isArray(patterns) || !Array.isArray(ids) || ids.length === 0) {
       return [];
     }
 
@@ -205,10 +212,10 @@ export function useWishlistPatterns() {
       byId.set(pattern.id, pattern);
     }
 
-    return wishlistIds
+    return ids
       .map((id) => byId.get(id))
       .filter((pattern): pattern is PatternItem => Boolean(pattern));
-  }, [patterns, wishlistIds]);
+  }, [patterns, ids]);
 
   return {
     items,
@@ -216,4 +223,38 @@ export function useWishlistPatterns() {
     isError: isPatternsError || isIdsError,
     error: patternsError ?? idsError ?? null,
   };
+}
+
+/** Все объекты выкроек из избранного в порядке ID из /api/wishlist */
+export function useWishlistPatterns() {
+  return usePatternsByIds(useWishlistIds());
+}
+
+/** Все объекты выкроек из корзины в порядке ID из /api/cart */
+export function useCartPatterns() {
+  return usePatternsByIds(useCartIds());
+}
+
+/** Очистка корзины целиком (DELETE /api/cart) с мгновенным обновлением и откатом при ошибке */
+export function useClearCart() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => sendJson("DELETE", "/api/cart", "Ошибка очистки корзины"),
+
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: cartKeys.all });
+      const previous = queryClient.getQueryData<number[]>(cartKeys.all);
+      queryClient.setQueryData<number[]>(cartKeys.all, []);
+      return { previous };
+    },
+
+    onError: (_error, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(cartKeys.all, context.previous);
+      }
+    },
+
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cartKeys.all }),
+  });
 }

@@ -12,8 +12,8 @@ import { WishlistGuestBanner } from "./components/WishlistGuestBanner";
 import { useNavigate } from "react-router";
 import { filterPatterns } from "../Catalog/utils/filterPatterns";
 
-import "./wishlist.css";
 import { useAuthModalStore } from "@/store/authModalStore";
+import "./wishlist.css";
 
 export const Wishlist: React.FC = React.memo(() => {
   const { items, isLoading, isError } = useWishlistPatterns();
@@ -68,7 +68,6 @@ export const Wishlist: React.FC = React.memo(() => {
           message="Не удалось загрузить избранные выкройки. Проверьте соединение."
         />
       ) : items.length === 0 ? (
-        <>
           <Notice
             message="Список избранного пуст"
             action={{
@@ -76,7 +75,6 @@ export const Wishlist: React.FC = React.memo(() => {
               onClick: () => navigate("/catalog"),
             }}
           />
-        </>
       ) : filteredItems.length === 0 ? (
         <Notice
           message={`По запросу «${searchQuery.trim()}» ничего не найдено.`}
