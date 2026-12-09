@@ -1,0 +1,542 @@
+.pattern-page__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 3rem;
+  align-items: start;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 0 2.5rem;
+}
+
+/* ---------- Галерея ---------- */
+/* ---------- Галерея (миниатюры слева вертикально) ---------- */
+.pattern-gallery {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.pattern-gallery__thumbs {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: clamp(300px, 54vh, 460px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.pattern-gallery__thumb {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 58px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-soft);
+  cursor: pointer;
+  opacity: 0.65;
+  transition:
+    opacity 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pattern-gallery__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pattern-gallery__thumb:hover,
+.pattern-gallery__thumb--active {
+  opacity: 1;
+}
+
+.pattern-gallery__thumb--active {
+  border-color: var(--color-chocolate);
+}
+
+.pattern-gallery__main {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 360px;
+  height: clamp(300px, 54vh, 460px);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+
+.pattern-gallery__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pattern-gallery--empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 360px;
+  height: clamp(300px, 54vh, 460px);
+  border-radius: 4px;
+  background: var(--bg-soft);
+  color: var(--color-chocolate);
+}
+
+.pattern-gallery__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(45, 28, 20, 0.14);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-chocolate);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pattern-gallery__arrow:hover {
+  background: #ffffff;
+}
+
+.pattern-gallery__arrow--prev {
+  left: 0.6rem;
+}
+
+.pattern-gallery__arrow--next {
+  right: 0.6rem;
+}
+
+/* ---------- Адаптив галереи ---------- */
+@media (max-width: 860px) {
+  .pattern-gallery {
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+
+  .pattern-gallery__thumbs {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-height: none;
+    max-width: 100%;
+  }
+
+  .pattern-gallery__main,
+  .pattern-gallery--empty {
+    width: 100%;
+    max-width: 100%;
+    height: clamp(260px, 46vh, 380px);
+  }
+}
+
+/* ---------- Информация ---------- */
+.pattern-page__info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 520px;
+}
+
+.pattern-page__title {
+  margin: 0 0 0.2rem;
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-chocolate);
+}
+
+.pattern-page__price {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-chocolate);
+}
+
+.pattern-page__block {
+  margin-top: 1.15rem;
+}
+
+.pattern-page__subtitle {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-chocolate);
+  opacity: 0.75;
+}
+
+.pattern-page__dolls,
+.pattern-page__files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pattern-page__dolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pattern-page__doll-chip {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid rgba(45, 28, 20, 0.16);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-chocolate);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pattern-page__doll-chip:hover {
+  background: var(--color-chocolate);
+  border-color: var(--color-chocolate);
+  color: #ffffff;
+}
+
+.pattern-page__file {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(45, 28, 20, 0.08);
+  font-size: 0.875rem;
+}
+
+.pattern-page__file-size,
+.pattern-page__note {
+  color: var(--color-chocolate);
+  opacity: 0.7;
+}
+
+.pattern-page__note {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.pattern-page__state {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--color-chocolate);
+}
+
+/* ---------- Кнопки действий ---------- */
+
+.pattern-page__purchase-row .catalog-card__wishlist-btn,
+.pattern-page__wishlist-btn {
+  position: static;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid var(--color-cappuccino);
+  color: var(--color-taupe);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none;
+  transition: all 0.2s ease;
+}
+
+.pattern-page__purchase-row .catalog-card__wishlist-btn:hover,
+.pattern-page__wishlist-btn:hover {
+  transform: none;
+  color: #c94a4a;
+  border-color: rgba(201, 74, 74, 0.4);
+}
+.pattern-page__purchase-row .catalog-card__wishlist-btn--active,
+.pattern-page__wishlist-btn--active {
+  color: #c94a4a;
+  background: #fff8f8;
+  border-color: rgba(201, 74, 74, 0.45);
+}
+.pattern-page__purchase-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem; /* вертикальный и горизонтальный зазор */
+  margin-top: 1.25rem;
+}
+
+.pattern-page__purchase-row > * {
+  margin: 0 !important;
+}
+
+.pattern-page__purchase-row .pattern-page__price {
+  margin-right: 0.25rem !important;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-chocolate);
+}
+
+/* ---------- Отзывы ---------- */
+.pattern-reviews {
+  max-width: 1120px;
+  margin: 2.5rem auto 0;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgba(45, 28, 20, 0.1);
+}
+
+.pattern-reviews__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.pattern-reviews__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__count {
+  opacity: 0.6;
+}
+
+.pattern-reviews__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__stars {
+  color: var(--color-gold-site);
+  letter-spacing: 1px;
+}
+
+.pattern-reviews__list {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pattern-reviews__item {
+  padding: 1rem 1.25rem;
+  border: 1px solid rgba(45, 28, 20, 0.1);
+  border-radius: 6px;
+  background: var(--bg-soft);
+}
+
+.pattern-reviews__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+.pattern-reviews__author {
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__date,
+.pattern-reviews__doll {
+  font-size: 0.8125rem;
+  color: var(--color-chocolate);
+  opacity: 0.65;
+}
+
+.pattern-reviews__text {
+  margin: 0 0 0.35rem;
+  line-height: 1.55;
+}
+
+.pattern-reviews__doll {
+  margin: 0;
+}
+
+.pattern-reviews__state {
+  color: var(--color-chocolate);
+  opacity: 0.75;
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 860px) {
+  .pattern-page__main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-top: 1rem;
+  }
+
+  .pattern-gallery__main,
+  .pattern-gallery--empty {
+    max-width: 100%;
+    height: clamp(260px, 46vh, 380px);
+  }
+
+  .pattern-page__info {
+    max-width: none;
+  }
+
+  .pattern-page__title {
+    font-size: 1.35rem;
+  }
+}
+
+.pattern-page__details-notes {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0.5rem;
+  max-width: 520px;
+}
+
+.pattern-page__note-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--color-chocolate);
+  padding-bottom: 0.5rem;
+}
+
+.pattern-page__list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1;
+  /* color: var(--color-chocolate); */
+}
+
+/* Отзывы */
+
+.pattern-reviews {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-ivory);
+}
+
+.pattern-reviews__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pattern-reviews__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__summary {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-taupe);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pattern-reviews__stars,
+.pattern-reviews__rating {
+  color: var(--color-gold-site);
+  letter-spacing: 0.05em;
+}
+
+.pattern-reviews__rating-muted {
+  color: var(--color-cappuccino);
+}
+
+.pattern-reviews__anchor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-taupe);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.pattern-reviews__anchor:hover {
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.pattern-reviews__card {
+  background: var(--bg-soft);
+  border: 1px solid var(--color-ivory);
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pattern-reviews__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.pattern-reviews__author {
+  font-weight: 600;
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__doll {
+  margin-left: 0.35rem;
+  color: var(--color-taupe);
+}
+
+.pattern-reviews__right-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.pattern-reviews__date {
+  color: var(--color-taupe);
+  font-size: 0.75rem;
+}
+
+.pattern-reviews__text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-chocolate);
+}
+
+.pattern-reviews__empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-taupe);
+}

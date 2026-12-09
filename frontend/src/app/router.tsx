@@ -1,8 +1,12 @@
 import { createBrowserRouter, Outlet } from "react-router";
-import { Dolls, Catalog, Wishlist, Cart } from "@/modules/pages/index";
+import {
+  Dolls,
+  Catalog,
+  Wishlist,
+  Cart,
+  PatternPage,
+} from "@/modules/pages/index";
 import { Layout } from "@/modules/components/Layout";
-
-// import { PatternPage } from "@/modules/pages/PatternPage";
 
 function RootLayout() {
   return (
@@ -19,7 +23,7 @@ export const router = createBrowserRouter(
       children: [
         { path: "/dolls", element: <Dolls /> },
         { path: "/catalog/:slug?/:dollSlug?", element: <Catalog /> },
-        { path: "/patterns/:id", element: <Catalog /> }, // исправь
+        { path: "/patterns/:id", element: <PatternPage /> },
         { path: "/wishlist", element: <Wishlist /> },
         { path: "/cart", element: <Cart /> },
       ],

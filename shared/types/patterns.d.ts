@@ -8,13 +8,5 @@ export interface PatternItem {
     nameEn: string;
     category: { id: number; slug: string; name: string };
   }[];
-}
-
-/** Полные детали выкройки */
-export interface PatternDetails extends PatternItem {
-  description: string;
-  dimensions: string;
-  difficulty: "beginner" | "intermediate" | "advanced";
-  images: string[];
-  createdAt: string; // ISO
+  description?: string;
 }
