@@ -21,6 +21,7 @@ const PATTERN_LIST_SELECT = {
   title: true,
   price: true,
   dolls: PATTERN_DOLLS_SELECT,
+  description: true,
 } satisfies Prisma.PatternSelect;
 
 /** Поля одной выкройки (/api/patterns/:id): то же + файлы без внутреннего пути */

@@ -77,6 +77,7 @@ model Doll {
 model Pattern {
   id          Int     @id @default(autoincrement())
   title       String
+  description String?
   /// Цена в рублях (целое). Единицу не менять: на ней построены заказы.
   price       Int
   /// Только опубликованные выкройки видны в каталоге и создают пункты меню.
