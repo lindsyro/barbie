@@ -4,7 +4,7 @@ import {
   useIsInCart,
   useRemoveFromCart,
 } from "@/api/patternLists.ts";
-// import { useCartStore } from "@/store/index.ts";
+import { usePurchasedPatternIds } from "./hooks/usePurchasedPatternIds";
 
 interface CartButtonProps {
   patternId: number;
@@ -16,10 +16,9 @@ export const CartButton = ({ patternId, title }: CartButtonProps) => {
   const isInCart = useIsInCart(patternId);
   const addToCart = useAddToCart();
   const removeFromCart = useRemoveFromCart();
+  const { isPurchased: checkIsPurchased } = usePurchasedPatternIds();
 
-  // Пока покупки хранятся в локальном хранилище (позже можно перенести на сервер)
-  // const isPurchased = useCartStore((s) => s.isPurchased(patternId));
-  const isPurchased = false;
+  const isPurchased = checkIsPurchased(patternId);
 
   if (isPurchased) {
     return (
@@ -39,6 +38,7 @@ export const CartButton = ({ patternId, title }: CartButtonProps) => {
     <button
       type="button"
       className={`catalog-card__btn-cart ${isInCart ? "catalog-card__btn-cart--added" : ""}`}
+      disabled={addToCart.isPending || removeFromCart.isPending}
       onClick={() => (isInCart ? removeFromCart : addToCart).mutate(patternId)}
       aria-label={
         isInCart

@@ -22,7 +22,7 @@
 .catalog-card__img-box {
   position: relative;
   aspect-ratio: 4 / 5;
-  background: var(--bg-soft);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
