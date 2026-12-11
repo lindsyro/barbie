@@ -8,7 +8,7 @@ interface CartSummaryProps {
   itemsCount: number;
   promo: CartPromoState;
   onCheckout: () => void;
-  isCheckingOut?: boolean;
+  isCreatingOrder?: boolean;
 }
 
 /** Правая колонка: промокод, суммы, кнопка оформления и гарантии */
@@ -16,7 +16,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   itemsCount,
   promo,
   onCheckout,
-  isCheckingOut = false,
+  isCreatingOrder = false,
 }) => {
   const { totals } = promo;
 
@@ -67,10 +67,10 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
         type="button"
         className="cart-checkout-btn"
         onClick={onCheckout}
-        disabled={isCheckingOut}
+        disabled={isCreatingOrder}
       >
         <LockIcon size={18} strokeWidth={2} />
-        <span>{isCheckingOut ? "Оформляем заказ..." : "Оформить заказ"}</span>
+        <span>{isCreatingOrder ? "Оформляем заказ..." : "Оформить заказ"}</span>
       </button>
 
       {/* Блок преимуществ и безопасности */}
