@@ -1,0 +1,122 @@
+.purchased-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.purchased-store-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e7e2dc;
+  border-radius: 16px;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.purchased-store-card:hover {
+  border-color: #d4cbc0;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(29, 25, 23, 0.06);
+}
+
+.purchased-store-card__badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eaf6ee;
+  color: #266b43;
+}
+
+/* Блок фото без фона, подложки и скруглённой заливки */
+.catalog-card__img-box {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catalog-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: transparent;
+}
+
+.purchased-store-card__doll {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6f6760;
+  overflow-wrap: anywhere;
+}
+
+.purchased-store-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #1f1b18;
+  overflow-wrap: anywhere;
+}
+
+.purchased-store-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #f2ede7;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #6f6760;
+}
+
+.purchased-store-card__meta span {
+  display: block;
+  line-height: 1.4;
+}
+
+.purchased-store-card__download-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  background: #1f1b18;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.purchased-store-card__download-btn:hover {
+  background: #362f2a;
+}
+
+@media (max-width: 520px) {
+  .purchased-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .purchased-store-card {
+    padding: 14px;
+  }
+}

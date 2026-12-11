@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router";
 
 import { HeaderAuth } from "./components/HeaderAuth";
 import { HeaderWishlist } from "./components/HeaderWishlist";
@@ -12,6 +13,7 @@ const BASE = import.meta.env.BASE_URL;
 
 export const Header: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
   return (
     <>
       <div className="header__logo-block">
@@ -42,7 +44,7 @@ export const Header: React.FC = () => {
 
           {/* Правая панель: Вход/Регистрация, Избранное, Корзина */}
           <div className="header__actions">
-            <HeaderAuth onProfileClick={() => console.log("onProfileClick")} />
+            <HeaderAuth onProfileClick={() => navigate("/account")} />
             <HeaderWishlist />
             <HeaderCart />
           </div>

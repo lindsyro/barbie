@@ -92,7 +92,7 @@ function createIdList(resource: "cart" | "wishlist", labels: Labels) {
         }
       },
 
-      onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: cartKeys.all }),
     });
   }
 

@@ -5,26 +5,99 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
+interface PurchasedItemDTO {
+  id: number;
+  patternId: number;
+  title: string;
+  doll: string;
+  price: number;
+  format: string;
+  downloadUrl: string;
+  orderId: string;
+  purchasedAt: Date;
+  dolls: unknown[];
+}
+
+// Справочник промокодов (сверьте коды и проценты с useCartPromo на фронтенде)
+const PROMO_CODES: Record<
+  string,
+  { discountPercent: number; minSubtotal?: number }
+> = {
+  BARBIE10: { discountPercent: 10 },
+  SEW15: { discountPercent: 15, minSubtotal: 1000 },
+  VIP20: { discountPercent: 20 },
+};
+
+function calculateOrderTotals(
+  items: Array<{ price: number }>,
+  rawPromoCode?: unknown,
+) {
+  const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+
+  const normalizedCode =
+    typeof rawPromoCode === "string" ? rawPromoCode.trim().toUpperCase() : "";
+
+  if (!normalizedCode) {
+    return {
+      promoCode: null as string | null,
+      discountPercent: 0,
+      discountAmount: 0,
+      subtotal,
+      totalAmount: subtotal,
+    };
+  }
+
+  const promo = PROMO_CODES[normalizedCode];
+  if (!promo) {
+    return {
+      error: "InvalidPromoCode",
+      message: `Промокод «${normalizedCode}» недействителен`,
+    } as const;
+  }
+
+  if (promo.minSubtotal && subtotal < promo.minSubtotal) {
+    return {
+      error: "PromoMinSubtotal",
+      message: `Промокод «${normalizedCode}» действует при заказе от ${promo.minSubtotal} ₽`,
+    } as const;
+  }
+
+  const discountAmount = Math.round((subtotal * promo.discountPercent) / 100);
+  const totalAmount = Math.max(0, subtotal - discountAmount);
+
+  return {
+    promoCode: normalizedCode,
+    discountPercent: promo.discountPercent,
+    discountAmount,
+    subtotal,
+    totalAmount,
+  };
+}
+
 /**
  * POST /api/orders
- * Оформление заказа цифровых выкроек в базе данных
+ * Создание заказа (статус pending — готов к оплате)
  */
 router.post("/", requireAuth, async (req, res, next) => {
   try {
     const userId = req.user!.id;
-    const { items: customItems, paymentMethod = "card" } = req.body || {};
+    const {
+      items: customItems,
+      paymentMethod = "card",
+      promoCode,
+    } = req.body || {};
 
     let patternIdsToOrder: number[] = [];
 
     if (Array.isArray(customItems) && customItems.length > 0) {
       patternIdsToOrder = customItems
-        .map((it: { patternId?: number; id?: number }) => Number(it.patternId || it.id))
+        .map((it: { patternId?: number; id?: number }) =>
+          Number(it.patternId || it.id),
+        )
         .filter((id: number) => !isNaN(id) && id > 0);
     } else {
       const userCartItems = await prisma.cartItem.findMany({
-        where: {
-          OR: [{ contextId: userId }, { userId }],
-        },
+        where: { OR: [{ contextId: userId }, { userId }] },
       });
       patternIdsToOrder = userCartItems.map((it) => it.patternId);
     }
@@ -38,38 +111,26 @@ router.post("/", requireAuth, async (req, res, next) => {
       });
     }
 
-    // Проверяем, не была ли какая-то из выкроек уже куплена этим пользователем
+    // Проверяем только ОПЛАЧЕННЫЕ заказы
     const alreadyPurchased = await prisma.orderItem.findFirst({
       where: {
         patternId: { in: uniquePatternIds },
-        order: {
-          userId,
-          status: "paid",
-        },
+        order: { userId, status: "paid" },
       },
-      select: {
-        patternId: true,
-        title: true,
-      },
+      select: { patternId: true, title: true },
     });
 
     if (alreadyPurchased) {
       return res.status(409).json({
         error: "AlreadyPurchased",
-        message: `Выкройка «${alreadyPurchased.title}» уже была куплена ранее и доступна в личном кабинете.`,
+        message: `Выкройка «${alreadyPurchased.title}» уже куплена и доступна в кабинете.`,
       });
     }
 
-    // Загружаем выкройки из БД
     const patterns = await prisma.pattern.findMany({
-      where: {
-        id: { in: uniquePatternIds },
-      },
+      where: { id: { in: uniquePatternIds } },
       include: {
-        dolls: {
-          include: { category: true },
-          orderBy: { id: "asc" },
-        },
+        dolls: { include: { category: true }, orderBy: { id: "asc" } },
       },
     });
 
@@ -81,59 +142,133 @@ router.post("/", requireAuth, async (req, res, next) => {
     }
 
     const orderItemsData = patterns.map((p) => {
-      const dollNames = p.dolls.map((d) => d.nameRu || d.nameEn).join(" / ") || "Барби";
-      const format = p.title.toLowerCase().includes("видео")
-        ? "PDF + Видео (A4 / Letter)"
-        : "PDF (A4 / Letter)";
-      const downloadUrl = `/downloads/pattern-${p.id}-instructions.pdf`;
+      const dollNames =
+        p.dolls.map((d) => d.nameRu || d.nameEn).join(" / ") || "Барби";
 
       return {
         patternId: p.id,
         title: p.title,
-        doll: dollNames,
+        dollName: dollNames,
         price: p.price,
-        format,
-        downloadUrl,
       };
     });
 
+    const pricing = calculateOrderTotals(orderItemsData, promoCode);
+
+    if ("error" in pricing) {
+      return res.status(400).json({
+        error: pricing.error,
+        message: pricing.message,
+      });
+    }
+
     const orderId = `ORD-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
-    const totalAmount = orderItemsData.reduce((sum, p) => sum + p.price, 0);
 
-    const order = await prisma.$transaction(async (tx) => {
-      const createdOrder = await tx.order.create({
-        data: {
-          id: orderId,
-          userId,
-          userEmail: req.user!.email,
-          userName: req.user!.name,
-          status: "paid",
-          paymentMethod,
-          totalAmount,
-          currency: "RUB",
-          items: {
-            create: orderItemsData,
-          },
-        },
-        include: {
-          items: true,
-        },
-      });
-
-      // Очищаем корзину после успешной оплаты
-      await tx.cartItem.deleteMany({
-        where: {
-          OR: [{ contextId: userId }, { userId }],
-          patternId: { in: uniquePatternIds },
-        },
-      });
-
-      return createdOrder;
+    const order = await prisma.order.create({
+      data: {
+        id: orderId,
+        userId,
+        userEmail: req.user!.email,
+        userName: req.user!.name,
+        status: "pending", // Пока не оплачен
+        paymentMethod,
+        totalAmount: pricing.totalAmount,
+        currency: "RUB",
+        // Если добавите колонки в схему Prisma — раскомментируйте:
+        // promoCode: pricing.promoCode,
+        // discountAmount: pricing.discountAmount,
+        items: { create: orderItemsData },
+      },
+      include: { items: true },
     });
 
     return res.status(201).json({
-      message: `Заказ #${order.id} успешно оформлен!`,
+      message: `Заказ #${order.id} создан и ожидает оплаты`,
       order,
+      pricing,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /api/orders
+ * История всех заказов текущего пользователя
+ */
+router.get("/", requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.user!.id;
+
+    const orders = await prisma.order.findMany({
+      where: { userId },
+      include: {
+        items: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return res.json({
+      total: orders.length,
+      orders,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/orders/:id/mock-pay
+ * Временная эмуляция успешной оплаты (пока не подключена Robokassa)
+ */
+router.post("/:id/mock-pay", requireAuth, async (req, res, next) => {
+  try {
+    if (process.env.NODE_ENV === "production") {
+      return res
+        .status(403)
+        .json({ error: "Forbidden", message: "Недоступно в продакшене" });
+    }
+
+    const userId = req.user!.id;
+    const orderId = String(req.params.id);
+
+    const existingOrder = await prisma.order.findFirst({
+      where: { id: orderId, userId },
+      include: { items: true },
+    });
+
+    if (!existingOrder) {
+      return res
+        .status(404)
+        .json({ error: "NotFound", message: "Заказ не найден" });
+    }
+
+    if (existingOrder.status === "paid") {
+      return res.json({ message: "Заказ уже оплачен", order: existingOrder });
+    }
+
+    const patternIds = existingOrder.items.map((it) => it.patternId);
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      const paidOrder = await tx.order.update({
+        where: { id: orderId },
+        data: { status: "paid" },
+        include: { items: true },
+      });
+
+      await tx.cartItem.deleteMany({
+        where: {
+          OR: [{ contextId: userId }, { userId }],
+          patternId: { in: patternIds },
+        },
+      });
+
+      return paidOrder;
+    });
+
+    return res.json({
+      message: `Оплата заказа #${updatedOrder.id} подтверждена!`,
+      order: updatedOrder,
     });
   } catch (err) {
     next(err);
@@ -142,26 +277,20 @@ router.post("/", requireAuth, async (req, res, next) => {
 
 /**
  * GET /api/orders/purchased
- * Возвращает список всех когда-либо купленных выкроек текущего пользователя
+ * Библиотека купленных выкроек (только из заказов со статусом paid)
  */
 router.get("/purchased", requireAuth, async (req, res, next) => {
   try {
     const userId = req.user!.id;
 
     const orders = await prisma.order.findMany({
-      where: {
-        userId,
-        status: "paid",
-      },
+      where: { userId, status: "paid" },
       include: {
         items: {
           include: {
             pattern: {
               include: {
-                dolls: {
-                  include: { category: true },
-                  orderBy: { id: "asc" },
-                },
+                dolls: { include: { category: true }, orderBy: { id: "asc" } },
               },
             },
           },
@@ -170,7 +299,8 @@ router.get("/purchased", requireAuth, async (req, res, next) => {
       orderBy: { createdAt: "desc" },
     });
 
-    const purchasedMap = new Map<number, unknown>();
+    const purchasedMap = new Map<number, PurchasedItemDTO>();
+
     for (const order of orders) {
       for (const item of order.items) {
         if (!purchasedMap.has(item.patternId)) {
@@ -190,70 +320,13 @@ router.get("/purchased", requireAuth, async (req, res, next) => {
       }
     }
 
-    const purchasedItems = Array.from(purchasedMap.values());
+    const items = Array.from(purchasedMap.values());
 
     return res.json({
-      total: purchasedItems.length,
+      total: items.length,
       ordersCount: orders.length,
-      items: purchasedItems,
+      items,
     });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * GET /api/orders
- * История всех заказов пользователя
- */
-router.get("/", requireAuth, async (req, res, next) => {
-  try {
-    const userId = req.user!.id;
-
-    const userOrders = await prisma.order.findMany({
-      where: { userId },
-      include: {
-        items: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return res.json({
-      total: userOrders.length,
-      orders: userOrders,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * GET /api/orders/:id
- * Детали конкретного заказа
- */
-router.get("/:id", requireAuth, async (req, res, next) => {
-  try {
-    const userId = req.user!.id;
-    const { id } = req.params;
-
-    const order = await prisma.order.findFirst({
-      where: {
-        id: String(id),
-        userId,
-      },
-      include: {
-        items: true,
-      },
-    });
-
-    if (!order) {
-      return res.status(404).json({
-        error: "NotFound",
-        message: `Заказ #${id} не найден`,
-      });
-    }
-
-    return res.json(order);
   } catch (err) {
     next(err);
   }

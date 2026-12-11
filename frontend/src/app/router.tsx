@@ -5,6 +5,7 @@ import {
   Wishlist,
   Cart,
   PatternPage,
+  Account,
 } from "@/modules/pages/index";
 import { Layout } from "@/modules/components/Layout";
 
@@ -26,6 +27,7 @@ export const router = createBrowserRouter(
         { path: "/patterns/:id", element: <PatternPage /> },
         { path: "/wishlist", element: <Wishlist /> },
         { path: "/cart", element: <Cart /> },
+        { path: "/account", element: <Account /> },
       ],
     },
   ],
