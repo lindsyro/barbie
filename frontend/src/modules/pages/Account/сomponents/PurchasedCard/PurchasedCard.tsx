@@ -31,11 +31,11 @@ export const PurchasedCard: React.FC<PurchasedCardProps> = ({
   return (
     <article className="purchased-store-card">
       {image ? (
-        <div className="catalog-card__img-box">
+        <div className="purchased-card__img-box">
           <img
             src={image[0]}
             alt={item.title}
-            className="catalog-card__img"
+            className="purchased-card__img"
             loading="lazy"
           />
         </div>
