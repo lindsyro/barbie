@@ -28,6 +28,7 @@
   justify-content: center;
   overflow: hidden;
   cursor: pointer;
+  padding-top: 0.85rem;
 }
 
 .catalog-card__img {
