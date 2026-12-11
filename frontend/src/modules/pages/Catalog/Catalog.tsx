@@ -6,7 +6,6 @@ import {
   PatternCard,
   PatternCardSkeleton,
 } from "@/modules/components/index.ts";
-import type { PatternItem } from "@shared/types/patterns";
 import { usePatterns } from "@/api/patterns.ts";
 import { filterPatterns } from "./utils/filterPatterns.ts";
 import { toDollSlug } from "@/utils/toDollSlug.ts";
@@ -68,10 +67,6 @@ export const Catalog = () => {
     doll?.nameRu,
   );
 
-  const handleOpenPattern = (pattern: PatternItem) => {
-    navigate(`/patterns/${pattern.id}`);
-  };
-
   return (
     <div className="page-container catalog-page">
       <PageHeaderBar
@@ -118,11 +113,7 @@ export const Catalog = () => {
       ) : (
         <div className="catalog-grid">
           {filteredPatterns.map((item) => (
-            <PatternCard
-              key={item.id}
-              pattern={item}
-              onOpenPattern={handleOpenPattern}
-            />
+            <PatternCard key={item.id} pattern={item} />
           ))}
         </div>
       )}

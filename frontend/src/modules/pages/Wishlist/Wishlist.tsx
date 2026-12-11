@@ -24,10 +24,6 @@ export const Wishlist: React.FC = React.memo(() => {
 
   const isLoggedIn = Boolean(user);
 
-  function handleOpenPattern(): void {
-    console.log("open pattern");
-  }
-
   const filteredItems = useMemo(
     () =>
       filterPatterns(items, {
@@ -68,13 +64,13 @@ export const Wishlist: React.FC = React.memo(() => {
           message="Не удалось загрузить избранные выкройки. Проверьте соединение."
         />
       ) : items.length === 0 ? (
-          <Notice
-            message="Список избранного пуст"
-            action={{
-              label: "В каталог",
-              onClick: () => navigate("/catalog"),
-            }}
-          />
+        <Notice
+          message="Список избранного пуст"
+          action={{
+            label: "В каталог",
+            onClick: () => navigate("/catalog"),
+          }}
+        />
       ) : filteredItems.length === 0 ? (
         <Notice
           message={`По запросу «${searchQuery.trim()}» ничего не найдено.`}
@@ -82,11 +78,7 @@ export const Wishlist: React.FC = React.memo(() => {
       ) : (
         <div className="wishlist-grid">
           {filteredItems.map((item: PatternItem) => (
-            <PatternCard
-              key={item.id}
-              pattern={item}
-              onOpenPattern={handleOpenPattern}
-            />
+            <PatternCard key={item.id} pattern={item} />
           ))}
         </div>
       )}

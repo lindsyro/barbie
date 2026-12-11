@@ -3,26 +3,29 @@ import type { PatternItem } from "@shared/types/patterns";
 import { getPatternImages } from "./utils/patternImages.ts";
 import { WishlistButton } from "./WishlistButton.tsx";
 import { CartButton } from "./CartButton.tsx";
+import { useNavigate } from "react-router";
 import "./patternCard.css";
 
 export interface PatternCardProps {
   pattern: PatternItem;
-  onOpenPattern?: (pattern: PatternItem) => void;
 }
 
-export const PatternCard = ({ pattern, onOpenPattern }: PatternCardProps) => {
+export const PatternCard = ({ pattern }: PatternCardProps) => {
   const images = getPatternImages(pattern.id);
   const cover = images[0];
   const photosCount = Math.max(images.length, 1);
-
   const dollNames = pattern.dolls.map((d) => d.nameRu).join(" | ");
-
-  const handleOpen = () => onOpenPattern?.(pattern);
+  const navigate = useNavigate();
 
   return (
     <article className="catalog-card">
       {/* Блок изображения выкройки */}
-      <div className="catalog-card__img-box" onClick={handleOpen}>
+      <div
+        className="catalog-card__img-box"
+        onClick={() => {
+          console.log("click on pattern img");
+        }}
+      >
         {cover && (
           <img
             src={cover}
@@ -46,7 +49,10 @@ export const PatternCard = ({ pattern, onOpenPattern }: PatternCardProps) => {
       {/* Информация о товаре */}
       <div className="catalog-card__body">
         <span className="catalog-card__doll-fit">{dollNames}</span>
-        <h3 className="catalog-card__title" onClick={handleOpen}>
+        <h3
+          className="catalog-card__title"
+          onClick={() => navigate(`/patterns/${pattern.id}`)}
+        >
           {pattern.title}
         </h3>
 
