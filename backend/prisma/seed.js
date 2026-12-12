@@ -499,25 +499,22 @@ const PATTERN_FILES_DATA = [];
 
 const REVIEWS_DATA = [
   {
+    patternId: 27,
     author: "Елена Смирнова",
-    doll: "Барби Made to Move",
-    patternTitle: "Водолазка-боди для Барби стандарт",
     rating: 5,
     text: "Выкройка идеальная! Села на Йогу как влитая, никаких лишних складок. Контрольный квадрат на А4 совпал с первого раза.",
     isPublished: true,
   },
   {
+    patternId: 21,
     author: "Анастасия",
-    doll: "MiniFee Chloe",
-    patternTitle: "Кофточка и брюки клёш для MiniFee",
     rating: 5,
     text: "Найти хорошую выкройку на Минифи сложно, но этот комплект превзошел все ожидания! Спасибо за видео-пояснения.",
     isPublished: true,
   },
   {
+    patternId: 22,
     author: "Мария К.",
-    doll: "Ken BMR1959",
-    patternTitle: "Водолазка-боди для Ken",
     rating: 5,
     text: "Кен теперь одет стильно! Шьётся за полчаса, очень подробное описание.",
     isPublished: true,
@@ -695,8 +692,12 @@ async function main() {
 
   // 7. Отзывы
   if ((await prisma.review.count()) === 0 && REVIEWS_DATA.length > 0) {
-    await prisma.review.createMany({ data: REVIEWS_DATA });
-    console.log("✓ Отзывы: " + REVIEWS_DATA.length);
+    const reviewsWithUser = REVIEWS_DATA.map((review) => ({
+      ...review,
+      userId: demoUser.id,
+    }));
+    await prisma.review.createMany({ data: reviewsWithUser });
+    console.log("✓ Отзывы: " + reviewsWithUser.length);
   }
 
   // 8. Подписчики

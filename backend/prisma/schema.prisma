@@ -201,18 +201,16 @@ model OrderItem {
 model Review {
   id           Int      @id @default(autoincrement())
   author       String
-  doll         String
-  patternTitle String
   rating       Int      @default(5) // 1–5, проверять на сервере
   text         String
   /// Показывать только после модерации
   isPublished  Boolean  @default(false)
   createdAt    DateTime @default(now())
 
-  patternId Int?
-  pattern   Pattern? @relation(fields: [patternId], references: [id], onDelete: SetNull)
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  patternId Int
+  pattern   Pattern @relation(fields: [patternId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([patternId])
   @@index([userId])

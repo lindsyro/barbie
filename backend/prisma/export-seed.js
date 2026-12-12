@@ -42,13 +42,20 @@ async function exportSeed() {
   const menuItems = await prisma.menuItem.findMany({
     orderBy: { displayOrder: "asc" },
   });
+  const users = await prisma.user.findMany({
+    select: { id: true },
+  });
 
   // Корзина и избранное демо-пользователя (только для существующих выкроек)
   const existingPatternIds = new Set(patterns.map((p) => p.id));
+  const existingUserIds = new Set(users.map((u) => u.id));
+
   const demoUser = await prisma.user.findUnique({
     where: { email: "demo@goose.ru" },
     include: { cartItems: true, wishlist: true },
   });
+  const fallbackUserId = demoUser?.id ?? users[0]?.id ?? null;
+
   const cartPatternIds = (demoUser?.cartItems ?? [])
     .map((c) => c.patternId)
     .filter((id) => existingPatternIds.has(id));
@@ -89,18 +96,23 @@ async function exportSeed() {
     sizeBytes: f.sizeBytes,
   }));
 
-  const reviewsData = reviews.map((r) => ({
-    author: r.author,
-    doll: r.doll,
-    patternTitle: r.patternTitle,
-    rating: r.rating,
-    text: r.text,
-    isPublished: r.isPublished,
-    patternId:
-      r.patternId !== null && existingPatternIds.has(r.patternId)
-        ? r.patternId
-        : null,
-  }));
+  // В модели Review поля patternId и userId обязательны (Int и String)
+  const reviewsData = reviews
+    .filter((r) => existingPatternIds.has(r.patternId))
+    .map((r) => {
+      const resolvedUserId = existingUserIds.has(r.userId)
+        ? r.userId
+        : fallbackUserId;
+
+      return {
+        author: r.author,
+        rating: r.rating,
+        text: r.text,
+        isPublished: r.isPublished,
+        patternId: r.patternId,
+        userId: resolvedUserId ?? "__DEMO_USER_ID__",
+      };
+    });
 
   const subscribersData = subscribers.map((s) => ({
     email: s.email,
@@ -108,12 +120,60 @@ async function exportSeed() {
   }));
 
   const defaultMenuItems = [
-    { id: 1, title: "Каталог выкроек", url: "/catalog", displayOrder: 1, target: "_self", isVisible: true, isDynamic: true },
-    { id: 2, title: "Видеоуроки", url: "/tutorials", displayOrder: 2, target: "_self", isVisible: true, isDynamic: false },
-    { id: 3, title: "Курсы", url: "/courses", displayOrder: 3, target: "_self", isVisible: true, isDynamic: false },
-    { id: 4, title: "Бесплатно", url: "/free", displayOrder: 4, target: "_self", isVisible: true, isDynamic: false },
-    { id: 5, title: "Полезное", url: "/useful", displayOrder: 5, target: "_self", isVisible: true, isDynamic: false },
-    { id: 6, title: "О нас", url: "/about", displayOrder: 6, target: "_self", isVisible: true, isDynamic: false },
+    {
+      id: 1,
+      title: "Каталог выкроек",
+      url: "/catalog",
+      displayOrder: 1,
+      target: "_self",
+      isVisible: true,
+      isDynamic: true,
+    },
+    {
+      id: 2,
+      title: "Видеоуроки",
+      url: "/tutorials",
+      displayOrder: 2,
+      target: "_self",
+      isVisible: true,
+      isDynamic: false,
+    },
+    {
+      id: 3,
+      title: "Курсы",
+      url: "/courses",
+      displayOrder: 3,
+      target: "_self",
+      isVisible: true,
+      isDynamic: false,
+    },
+    {
+      id: 4,
+      title: "Бесплатно",
+      url: "/free",
+      displayOrder: 4,
+      target: "_self",
+      isVisible: true,
+      isDynamic: false,
+    },
+    {
+      id: 5,
+      title: "Полезное",
+      url: "/useful",
+      displayOrder: 5,
+      target: "_self",
+      isVisible: true,
+      isDynamic: false,
+    },
+    {
+      id: 6,
+      title: "О нас",
+      url: "/about",
+      displayOrder: 6,
+      target: "_self",
+      isVisible: true,
+      isDynamic: false,
+    },
   ];
 
   const menuItemsData =
@@ -129,8 +189,6 @@ async function exportSeed() {
         }))
       : defaultMenuItems;
 
-  // Данные вынесены в константы вверху сгенерированного файла,
-  // а код ниже написан без вложенных шаблонных строк — экранировать нечего.
   const content = `import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
 
@@ -248,8 +306,12 @@ async function main() {
 
   // 7. Отзывы
   if ((await prisma.review.count()) === 0 && REVIEWS_DATA.length > 0) {
-    await prisma.review.createMany({ data: REVIEWS_DATA });
-    console.log("✓ Отзывы: " + REVIEWS_DATA.length);
+    const normalizedReviews = REVIEWS_DATA.map((r) => ({
+      ...r,
+      userId: r.userId === "__DEMO_USER_ID__" ? demoUser.id : r.userId,
+    }));
+    await prisma.review.createMany({ data: normalizedReviews });
+    console.log("✓ Отзывы: " + normalizedReviews.length);
   }
 
   // 8. Подписчики
@@ -291,7 +353,7 @@ main()
   console.log(`   - Кукол: ${dolls.length}`);
   console.log(`   - Выкроек: ${patterns.length}`);
   console.log(`   - Файлов выкроек: ${patternFiles.length}`);
-  console.log(`   - Отзывов: ${reviews.length}`);
+  console.log(`   - Отзывов: ${reviewsData.length}`);
   console.log(`   - Пунктов меню: ${menuItemsData.length}`);
 }
 
