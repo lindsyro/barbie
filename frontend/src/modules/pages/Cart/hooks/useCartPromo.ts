@@ -5,7 +5,11 @@ import { useCallback, useMemo, useState } from "react";
  * TODO: когда на бэкенде появится проверка промокодов, заменить на запрос.
  * Итоговую сумму заказа в любом случае должен считать сервер.
  */
-const PROMO_CODES: Record<string, number> = { GOOSE10: 0.1 };
+const PROMO_CODES: Record<string, number> = {
+  BARBIE10: 0.1,
+  SEW15: 0.15,
+  VIP20: 0.2,
+};
 
 /** Промокод и итоговые суммы корзины */
 export function useCartPromo(subtotal: number) {

@@ -6,26 +6,14 @@ import { getPatternImages } from "@/modules/components/PatternCard/utils/pattern
 export interface PurchasedCardProps {
   item: PurchasedPatternItem;
   onDownload?: (item: PurchasedPatternItem) => void;
-}
-
-function formatDate(dateString?: string): string {
-  if (!dateString) return "";
-  try {
-    return new Date(dateString).toLocaleDateString("ru-RU", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  } catch {
-    return dateString;
-  }
+  onReview?: (item: PurchasedPatternItem) => void;
 }
 
 export const PurchasedCard: React.FC<PurchasedCardProps> = ({
   item,
   onDownload,
+  onReview,
 }) => {
-  const dateText = formatDate(item.purchasedAt);
   const image = getPatternImages(item.patternId);
 
   return (
@@ -46,22 +34,38 @@ export const PurchasedCard: React.FC<PurchasedCardProps> = ({
       ) : null}
 
       <h3 className="purchased-store-card__title">{item.title}</h3>
+      <div className="purchased-store-card__actions">
+        {onReview ? (
+          <button
+            type="button"
+            className="purchased-store-card__review-link"
+            onClick={() => onReview(item)}
+          >
+            {item.rating ? (
+              <>
+                <span className="purchased-store-card__rating">
+                  ★ {item.rating}
+                </span>
+                <span>Ваш отзыв</span>
+              </>
+            ) : (
+              <span className="purchased-store-card__review-hint">
+                Оставить отзыв
+              </span>
+            )}
+          </button>
+        ) : null}
 
-      <div className="purchased-store-card__meta">
-        <span>{item.format}</span>
-        <span>Заказ #{item.orderId}</span>
-        {dateText ? <span>{dateText}</span> : null}
+        {onDownload ? (
+          <button
+            type="button"
+            className="purchased-store-card__download-btn"
+            onClick={() => onDownload(item)}
+          >
+            Скачать выкройку
+          </button>
+        ) : null}
       </div>
-
-      {onDownload ? (
-        <button
-          type="button"
-          className="purchased-store-card__download-btn"
-          onClick={() => onDownload(item)}
-        >
-          Скачать
-        </button>
-      ) : null}
     </article>
   );
 };

@@ -4,10 +4,11 @@ import { getJson } from "@/api/http.ts";
 export interface PatternReview {
   id: number;
   author: string;
-  doll: string;
   rating: number;
   text: string;
+  patternId: number;
   createdAt: string;
+  isPublished: boolean;
 }
 
 export function usePatternReviews(patternId: number | undefined) {

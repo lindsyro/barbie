@@ -64,11 +64,6 @@ export const PatternReviews = ({ reviews, isLoading }: PatternReviewsProps) => {
                   <span className="pattern-reviews__author">
                     {review.author}
                   </span>
-                  {review.doll && (
-                    <span className="pattern-reviews__doll">
-                      · {review.doll}
-                    </span>
-                  )}
                 </div>
                 <div className="pattern-reviews__right-meta">
                   <span

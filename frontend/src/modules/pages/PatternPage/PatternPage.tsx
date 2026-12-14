@@ -28,6 +28,12 @@ export const PatternPage = () => {
   const { data: pattern, isLoading, isError } = usePattern(patternId);
   const { data: reviews = [], isLoading: isReviewsLoading } =
     usePatternReviews(patternId);
+      const avgRating =
+    reviews.length > 0
+      ? (
+          reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length
+        ).toFixed(1)
+      : null;
 
   const activeCategory = pattern
     ? (pattern.dolls.find((d) => d.category.slug === state?.categorySlug)
@@ -92,7 +98,7 @@ export const PatternPage = () => {
             <PatternNotification />
             <div className="pattern-page__purchase-row">
               <a href="#reviews" className="pattern-reviews__anchor">
-                ★ {} Отзывы ({reviews.length})
+                ★ {avgRating} Отзывы ({reviews.length})
               </a>
               <WishlistButton patternId={pattern.id} title={pattern.title} />
               <span className="pattern-page__price">{pattern.price} ₽</span>

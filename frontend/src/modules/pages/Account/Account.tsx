@@ -106,6 +106,7 @@ export const Account = () => {
                           "noopener,noreferrer",
                         )
                       }
+                      onReview={() => {console.log('review')}}
                     />
                   ))}
                 </div>

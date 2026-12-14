@@ -18,6 +18,7 @@ export interface PurchasedPatternItem {
   id: number;
   patternId: number;
   title: string;
+  rating: number;
   doll: string;
   price: number;
   format: string;
