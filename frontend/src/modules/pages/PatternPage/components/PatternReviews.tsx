@@ -1,4 +1,4 @@
-import type { PatternReview } from "../hooks/usePatternReviews.ts";
+import type { PatternReview } from "@/api/reveiws";
 
 interface PatternReviewsProps {
   reviews: PatternReview[];

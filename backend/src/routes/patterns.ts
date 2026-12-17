@@ -41,6 +41,14 @@ export type PatternDetailsItem = Prisma.PatternGetPayload<{
   select: typeof PATTERN_DETAILS_SELECT;
 }>;
 
+function parsePositiveInt(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d+$/.test(value.trim())) {
+    return null;
+  }
+  const num = Number(value.trim());
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
 /**
  * GET /api/patterns
  * Возвращает список опубликованных выкроек простым массивом.
@@ -53,18 +61,21 @@ router.get("/", async (req, res, next) => {
     const { category, dollId } = req.query;
 
     const where: Prisma.PatternWhereInput = { isPublished: true };
-
     const dollConditions: Prisma.DollWhereInput[] = [];
 
-    if (typeof category === "string" && category && category !== "all") {
-      dollConditions.push({ category: { slug: category } });
+    if (typeof category === "string" && category.trim() && category !== "all") {
+      dollConditions.push({ category: { slug: category.trim() } });
     }
 
-    if (typeof dollId === "string") {
-      const parsedDollId = parseInt(dollId, 10);
-      if (Number.isInteger(parsedDollId) && parsedDollId > 0) {
-        dollConditions.push({ id: parsedDollId });
+    if (dollId !== undefined) {
+      const parsedDollId = parsePositiveInt(dollId);
+      if (!parsedDollId) {
+        return res.status(400).json({
+          error: "InvalidDollID",
+          message: "Некорректный ID куклы",
+        });
       }
+      dollConditions.push({ id: parsedDollId });
     }
 
     if (dollConditions.length > 0) {
@@ -89,8 +100,8 @@ router.get("/", async (req, res, next) => {
  */
 router.get("/:id", async (req, res, next) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
       return res.status(400).json({
         error: "InvalidID",
         message: "Некорректный ID выкройки",
@@ -121,8 +132,8 @@ router.get("/:id", async (req, res, next) => {
  */
 router.get("/:id/reviews", async (req, res, next) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
       return res.status(400).json({
         error: "InvalidID",
         message: "Некорректный ID выкройки",
@@ -134,15 +145,113 @@ router.get("/:id/reviews", async (req, res, next) => {
       select: {
         id: true,
         author: true,
-        doll: true,
         rating: true,
         text: true,
         createdAt: true,
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 
     return res.json(reviews);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/patterns/:id/reviews
+ * Создаёт отзыв на выкройку от текущего авторизованного пользователя
+ */
+router.post("/:id/reviews", async (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      return res.status(400).json({
+        error: "InvalidID",
+        message: "Некорректный ID выкройки",
+      });
+    }
+
+    // Замените на ваш способ получения userId из сессии/токена
+    const userId = (req as { user?: { id?: string; name?: string } }).user?.id;
+    if (!userId) {
+      return res.status(401).json({
+        error: "Unauthorized",
+        message: "Войдите в аккаунт, чтобы оставить отзыв",
+      });
+    }
+
+    const { rating, text, author } = req.body ?? {};
+    const parsedRating = Number(rating);
+    const cleanText = typeof text === "string" ? text.trim() : "";
+    const cleanAuthor =
+      typeof author === "string" && author.trim()
+        ? author.trim()
+        : (req as { user?: { name?: string } }).user?.name?.trim() ||
+          "Покупатель";
+
+    if (
+      !Number.isInteger(parsedRating) ||
+      parsedRating < 1 ||
+      parsedRating > 5
+    ) {
+      return res.status(400).json({
+        error: "InvalidRating",
+        message: "Оценка должна быть целым числом от 1 до 5",
+      });
+    }
+
+    if (!cleanText) {
+      return res.status(400).json({
+        error: "EmptyText",
+        message: "Введите текст отзыва",
+      });
+    }
+
+    const pattern = await prisma.pattern.findFirst({
+      where: { id, isPublished: true },
+      select: { id: true },
+    });
+
+    if (!pattern) {
+      return res.status(404).json({
+        error: "NotFound",
+        message: `Выкройка #${id} не найдена`,
+      });
+    }
+
+    const existing = await prisma.review.findFirst({
+      where: { patternId: id, userId },
+      select: { id: true },
+    });
+
+    if (existing) {
+      return res.status(409).json({
+        error: "ReviewAlreadyExists",
+        message: "Вы уже оставили отзыв на эту выкройку",
+      });
+    }
+
+    const created = await prisma.review.create({
+      data: {
+        patternId: id,
+        userId,
+        author: cleanAuthor,
+        rating: parsedRating,
+        text: cleanText,
+        isPublished: false, // или true, если без премодерации
+      },
+      select: {
+        id: true,
+        author: true,
+        rating: true,
+        text: true,
+        createdAt: true,
+        isPublished: true,
+      },
+    });
+
+    return res.status(201).json(created);
   } catch (err) {
     next(err);
   }

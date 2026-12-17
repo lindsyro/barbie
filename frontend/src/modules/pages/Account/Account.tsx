@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useCurrentUser } from "@/api/auth";
-import { useMockPayOrder, useOrders, usePurchasedPatterns } from "@/api/orders";
+import {
+  useMockPayOrder,
+  useOrders,
+  usePurchasedPatterns,
+  type PurchasedPatternItem,
+} from "@/api/orders";
+import { useMyReviews, type PatternReview } from "@/api/reveiws";
 import { Notice, PageHeaderBar } from "@/modules/components";
 import { useAuthModalStore } from "@/store/authModalStore";
 import { PurchasedCard } from "./сomponents/PurchasedCard/PurchasedCard";
 import { OrdersSection } from "./сomponents/OrdersSection/OrdersSection";
+import { ReviewModal } from "./сomponents/ReviewModal/ReviewModal"; // проверьте путь
 
 import "./account.css";
 
@@ -16,6 +23,9 @@ export const Account = () => {
   const isAuthenticated = Boolean(user);
 
   const [activeTab, setActiveTab] = useState<TabKey>("purchased");
+  const [reviewTarget, setReviewTarget] = useState<PurchasedPatternItem | null>(
+    null,
+  );
 
   const {
     data: purchasedData,
@@ -29,6 +39,8 @@ export const Account = () => {
     error: ordersError,
   } = useOrders(isAuthenticated);
 
+  const { data: myReviews = [] } = useMyReviews(isAuthenticated);
+
   const mockPayMutation = useMockPayOrder();
 
   const purchasedItems = purchasedData?.items ?? [];
@@ -39,6 +51,14 @@ export const Account = () => {
     ordersError?.message ||
     mockPayMutation.error?.message ||
     null;
+
+  const reviewsByPatternId = useMemo(() => {
+    const map = new Map<number, PatternReview>();
+    for (const review of myReviews) {
+      map.set(review.patternId, review);
+    }
+    return map;
+  }, [myReviews]);
 
   if (isUserLoading) {
     return (
@@ -99,6 +119,7 @@ export const Account = () => {
                     <PurchasedCard
                       key={`${item.orderId}-${item.patternId}`}
                       item={item}
+                      review={reviewsByPatternId.get(item.patternId)}
                       onDownload={(p) =>
                         window.open(
                           p.downloadUrl,
@@ -106,7 +127,7 @@ export const Account = () => {
                           "noopener,noreferrer",
                         )
                       }
-                      onReview={() => {console.log('review')}}
+                      onReview={(selected) => setReviewTarget(selected)}
                     />
                   ))}
                 </div>
@@ -130,6 +151,16 @@ export const Account = () => {
               )}
             </section>
           )}
+
+          {reviewTarget ? (
+            <ReviewModal
+              isOpen
+              onClose={() => setReviewTarget(null)}
+              patternId={reviewTarget.patternId}
+              patternTitle={reviewTarget.title}
+              defaultAuthor={user.name}
+            />
+          ) : null}
         </div>
       )}
     </div>

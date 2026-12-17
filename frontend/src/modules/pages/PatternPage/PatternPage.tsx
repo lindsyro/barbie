@@ -7,9 +7,9 @@ import { getPatternImages } from "@/modules/components/PatternCard/utils/pattern
 import { CartButton } from "@/modules/components/PatternCard/CartButton.tsx";
 import { WishlistButton } from "@/modules/components/PatternCard/WishlistButton.tsx";
 import { PatternNotification } from "./components/PatternNotification.tsx";
-import "./patternPage.css";
-import { usePatternReviews } from "./hooks/usePatternReviews.ts";
 import { PatternReviews } from "./components/PatternReviews.tsx";
+import { usePatternReviews } from "@/api/reveiws.ts";
+import "./patternPage.css";
 
 interface LocationState {
   categorySlug?: string;
@@ -28,7 +28,7 @@ export const PatternPage = () => {
   const { data: pattern, isLoading, isError } = usePattern(patternId);
   const { data: reviews = [], isLoading: isReviewsLoading } =
     usePatternReviews(patternId);
-      const avgRating =
+  const avgRating =
     reviews.length > 0
       ? (
           reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length
@@ -105,7 +105,7 @@ export const PatternPage = () => {
               <CartButton patternId={pattern.id} title={pattern.title} />
             </div>
           </section>
-          
+
           {reviews.length > 0 && (
             <PatternReviews reviews={reviews} isLoading={isReviewsLoading} />
           )}
